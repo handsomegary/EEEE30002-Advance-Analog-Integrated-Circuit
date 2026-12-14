@@ -1,0 +1,214 @@
+% !TeX program = xelatex
+% 535101 Advanced Analog IC Design, final project: 8-bit 102.4-MS/s asynchronous SAR ADC (12-nm FinFET, 0.8 V).
+% Compile twice with XeLaTeX from this folder; figures live in ../figures/.
+% Every simulated number is read from numbers.tex / tab_*.tex, which scripts/make_tables.py generates from results/*.json.
+\documentclass[journal,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[no-math]{fontspec}
+\newfontfamily\diagramfont[BoldFont={Arial Bold}]{Arial}
+\usepackage{amsmath,newtxtext,newtxmath}
+\usepackage{array,booktabs,tabularx,graphicx,url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\makeatletter
+\newcommand{\reportvisualfont}{\diagramfont\bfseries}
+\long\def\@makecaption#1#2{%
+  \ifx\@captype\@IEEEtablestring
+    \begingroup\par\centering\footnotesize\reportvisualfont
+      \@IEEEtabletopskipstrut #1\\#2\par\addvspace{0.5\baselineskip}%
+    \endgroup
+    \@IEEEtablecaptionsepspace
+  \else
+    \@IEEEfigurecaptionsepspace
+    \noindent\parbox[t]{\hsize}{\footnotesize #1.\enspace #2\par}%
+  \fi
+}
+\makeatother
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{3pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.14}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\VDD}{V_{\rm DD}}
+\newcommand{\VCM}{V_{\rm CM}}
+\input{numbers.tex}
+\markboth{535101 ADVANCED ANALOG INTEGRATED CIRCUIT DESIGN --- FINAL PROJECT REPORT}
+{8-BIT 102.4-MS/S ASYNCHRONOUS SAR ADC}
+\begin{document}
+\title{A 0.8-V 8-Bit 102.4-MS/s Asynchronous SAR ADC with a Constant-Common-Mode Split-Capacitor DAC\\in 12-nm FinFET CMOS}
+\author{
+{\small 535101 Advanced Analog Integrated Circuit Design \quad Final Design Project Report \quad December 14, 2026}}
+\maketitle
+
+\begin{abstract}
+An 8-bit analog-to-digital converter for a 0.8-V supply and a sampling rate of 102.4\,MS/s is designed at transistor level. It is an asynchronous successive-approximation (SAR) converter that needs only the 102.4-MHz sampling clock: the rising clock edge ends the tracking phase and starts a self-timed sequence of eight comparisons, and the input is tracked again as soon as the last comparison is finished. The input is sampled on the top plates of a binary capacitor array of 128 unit capacitors of 0.5\,fF per side through bootstrapped switches. Every capacitor of the array except the smallest is split into two halves that are switched in opposite directions, so the comparator input common-mode level stays constant during the conversion. Because the model files of the process named in the assignment were not available, the design uses a 12-nm FinFET kit with the same 0.8-V supply and is simulated with Spectre instead of HSPICE. In transient simulations at the typical corner the SNDR from a 256-point spectrum is \sndrA\,dB at 6.8\,MHz, \sndrB\,dB at 11.6\,MHz and \sndrC\,dB at 47.6\,MHz. \abssentence\ The simulations contain quantization error and circuit nonlinearity, but no device noise and no mismatch, and the capacitors are ideal; layout and post-layout simulation were not done.
+\end{abstract}
+\begin{IEEEkeywords}
+Analog-to-digital converter, successive approximation, asynchronous SAR, split capacitor array, bootstrapped switch, strongARM comparator, FinFET.
+\end{IEEEkeywords}
+
+\section{Motivation and Project Overview}
+\IEEEPARstart{T}{he} assignment asks for an 8-bit ADC with a sampling rate of 102.4\,MS/s from a 0.8-V $\pm$10\,\% supply. The differential input range is 1\,V peak-to-peak around a common-mode level of 0.4\,V, with reference voltages $V_{REFP}=0.65$\,V and $V_{REFN}=0.15$\,V supplied from outside. The peak SNDR must be at least 45\,dB at 6.8\,MHz and 42\,dB at 47.6\,MHz, the DNL within $\pm$0.5\,LSB and the INL within $\pm$1\,LSB, and the power as low as possible. The figure of merit is $P/(2^{ENOB}\cdot 2\cdot ERBW)$. The netlist has the pins AVDD, AVSS, VREFP, VREFN, VCM, VIP, VIN, D[7:0] and CLK and may not contain independent sources.
+
+Two points of the assignment are handled differently here.
+\begin{itemize}
+\item \emph{Process.} The assignment names a pseudo FinFET technology whose model files were not available on the machines used for this work. The design uses the core devices of a 12-nm FinFET kit with the same nominal 0.8-V supply. Device sizes are given as gate length and number of fins.
+\item \emph{Simulator.} HSPICE was not available on the simulation machine. All results come from Spectre transient analyses. The deliverable netlist is in SPICE syntax with the required pin order and is read by Spectre in its SPICE mode; it has not been run in HSPICE.
+\end{itemize}
+
+At 8 bits and about 100\,MS/s a SAR converter is the natural low-power choice: it has one comparator, no amplifier that draws static current, and its power is almost entirely dynamic. The two difficulties at this speed are the eight decisions that must fit in a fraction of the 9.77-ns period, and the linearity of the sampling switch for a rail-to-rail input from a 0.8-V supply.
+
+\section{Literature Survey}
+A synchronous SAR converter needs a clock of at least $(N+1)$ times the sampling rate. Chen and Brodersen showed that the comparator can time the conversion itself: its output-valid signal triggers the next DAC step and the next comparison, so no high-frequency clock is needed and each decision takes only as long as it needs~\cite{chen}. Ginsburg and Chandrakasan split each capacitor of the array into two parts to reduce the switching energy and the sensitivity to the timing of the switches~\cite{ginsburg}. Liu \emph{et al.} sampled the input on the top plates, so that the first decision needs no DAC step and the array is halved, and switched only one side per decision; the price of that monotonic procedure is a comparator input common-mode level that falls during the conversion~\cite{liu}. Hong and Lee demonstrated an 8-bit SAR converter with a rail-to-rail input at 0.9\,V~\cite{hong}.
+
+The present design combines these ideas: top-plate sampling and self-timing, with every capacitor split into a half that starts at $V_{REFP}$ and a half that starts at $V_{REFN}$. A decision moves one half on each side, in opposite directions, so the common-mode level at the comparator does not change and the comparator offset and speed are the same for all eight decisions. The input switches are bootstrapped~\cite{abo}, and the comparator is a strongARM latch~\cite{razavi}. Table~\ref{tab:lit} lists the figures quoted in the abstracts of the cited converters; they are measured silicon results and are given for orientation only.
+
+\begin{table}[!t]
+\caption{Published SAR Converters Cited in This Report (Figures from the Abstracts)}
+\label{tab:lit}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \cite{chen} & \cite{ginsburg} & \cite{hong} & \cite{liu}\\
+\midrule
+Technology & 0.13\,$\mu$m & 65\,nm & 0.18\,$\mu$m & 0.13\,$\mu$m\\
+Supply (V) & n/r & 1.2 & 0.9 & 1.2\\
+Resolution (bit) & 6 & 5 & 8 & 10\\
+Sampling rate & 600\,MS/s & 500\,MS/s & 200\,kS/s & 50\,MS/s\\
+SNDR (dB) & 34 & 27.8 & 47.4 & 57.0\\
+Power & 5.3\,mW & 6\,mW & 2.47\,$\mu$W & 0.826\,mW\\
+\bottomrule
+\multicolumn{5}{@{}l}{\footnotesize n/r: not reported in the abstract. \cite{chen} and \cite{ginsburg} are time-interleaved.}
+\end{tabular}
+\end{table}
+
+\section{Architecture}
+\subsection{Overview and Timing}
+Fig.~\ref{fig:block} shows the converter. The clock frequency equals the sampling rate, 102.4\,MHz; no faster clock is used. The rising edge of CLK generates a short start pulse (about \tpulse\,ps wide, made from CLK and a delayed inverted copy). The pulse resets the sequencer and the decision registers and sets the latch CONV, which opens the sampling switches. After a delay of four slow inverters the comparator is clocked for the first decision. When either comparator output rises, the signal VALID clocks the sequencer one step, the decision is stored and the corresponding capacitors are switched, the comparator is reset after an inverter delay, and when VALID has fallen the comparator is clocked again. After the eighth decision the last sequencer stage resets CONV, which closes the sampling switches and returns all capacitors to their initial references. The input is therefore tracked from the end of one conversion to the next rising clock edge. The eight decisions are transferred to the output register D[7:0] at the next rising edge of CLK, so the output code of a sample is valid one clock period after the sampling instant.
+
+In the typical corner the eight decisions are finished \tconvTT\,ns after the rising clock edge, which leaves \ttrackTT\,ns of the 9.77-ns period for tracking. Table~\ref{tab:timing} lists the conversion time at the corners.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_block_diagram.pdf}
+\caption{Block diagram of the asynchronous SAR ADC.}
+\label{fig:block}
+\end{figure*}
+
+\subsection{Capacitor DAC and Switching Sequence}
+Each side has 128 unit capacitors of 0.5\,fF: binary weights of 64, 32, 16, 8, 4, 2 and 1 units and one dummy unit that stays at $V_{REFN}$. The weights of 64 to 2 are split into two equal halves. During tracking the bottom plate of half A is at $V_{REFP}$ and that of half B at $V_{REFN}$. With top-plate sampling the first comparison is made directly on the sampled input and gives D[7]. If the positive side is higher, half A of the 64-unit capacitor on the positive side is switched to $V_{REFN}$ and half B on the negative side to $V_{REFP}$; otherwise the other two halves are switched. The differential step is $\pm V_{REF}\cdot 64/128$ and the common-mode level does not move. The same happens for the following weights. The capacitor of weight 1 cannot be split with the same unit, so only one side is switched after the seventh decision; this moves the common-mode level by 1\,LSB/2, which is negligible. The eighth comparison gives D[0] and needs no DAC step.
+
+The differential full scale is $2V_{REF}\cdot 127/128$ plus the attenuation by the parasitic capacitance at the top plates, which is a gain error and does not affect linearity. The array of 64\,fF per side is far above the $kT/C$ requirement of 8 bits; it was chosen so that the top-plate parasitics of the comparator and the switches remain a small fraction of the array. The reference switches are a PMOS transistor to $V_{REFP}$ (0.65\,V, 0.15\,V below the supply) and an NMOS transistor to $V_{REFN}$ (0.15\,V), scaled with the capacitor they drive (2 to 16 fins).
+
+\subsection{Bootstrapped Sampling Switch}
+Fig.~\ref{fig:bsw} shows the sampling switch. During the conversion M1 and M2 charge $C_B=20$\,fF to the supply voltage and M7, M8 hold the gate node G at AVSS. For tracking, M4 pulls node E to the bottom plate of $C_B$, M3 connects the top plate to G, and M9 connects the bottom plate to the input, so the gate-source voltage of the switch MSW is close to the supply voltage for every input level. M5 keeps M3 on when the input is high, and M7 protects M8 from the boosted voltage. The simulated gate voltage reaches \vboost\,V.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.62\textwidth]{sch_bsw.pdf}
+\caption{Bootstrapped sampling switch. TRK is high during tracking. The body of M2 and M3 is connected to node CT. Nodes with the same name are connected.}
+\label{fig:bsw}
+\end{figure*}
+
+\subsection{Comparator and Logic}
+Fig.~\ref{fig:comp} shows the strongARM comparator. The input devices are NMOS transistors of the lowest-threshold type, because the input common-mode level is only 0.4\,V. Both outputs are low while the comparator clock is low, and exactly one rises after a decision, so their OR is the VALID signal. All logic is static CMOS with 16-nm low-threshold devices of two to eight fins; the flip-flops are transmission-gate master-slave cells with an asynchronous reset. The delay lines use inverters with 120-nm standard-threshold devices. Table~\ref{tab:dev} lists the main devices.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.9\columnwidth]{sch_comp.pdf}
+\caption{StrongARM comparator.}
+\label{fig:comp}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Main Devices of the ADC}
+\label{tab:dev}
+\centering
+\begin{tabular}{@{}llc@{}}
+\toprule
+Device & Type & $L$ (nm) / fins\\
+\midrule
+Comparator input pair & NMOS ULVT & 16 / 6\\
+Comparator tail & NMOS LVT & 16 / 8\\
+Comparator latch NMOS, PMOS & LVT & 16 / 4\\
+Comparator reset (four) & PMOS LVT & 16 / 2\\
+Sampling switch MSW & NMOS SVT & 16 / 8\\
+Bootstrap M1, M2, M3, M7, M8, M9 & LVT & 16 / 4\\
+Bootstrap M4, M5, M6 & LVT & 16 / 2\\
+Bootstrap capacitor $C_B$ & ideal & 20\,fF\\
+Reference switches (per half capacitor) & LVT & 16 / 2 to 16\\
+Logic gates & LVT & 16 / 2 to 8\\
+Delay inverters & SVT & 120 / 2\\
+Unit capacitor & ideal & 0.5\,fF\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Simulation Results}
+\subsection{Method}
+All results are Spectre transient simulations of the complete transistor-level netlist (\nmos\ transistors). The test bench supplies AVDD, $V_{CM}=0.4$\,V, the two reference voltages, a 102.4-MHz clock with 20-ps edges and the differential input. The output bits are read 0.75 clock periods after each rising clock edge. For the spectra the input is a differential sinusoid with 0.95 of the full-scale amplitude at a frequency of $m/256$ of the sampling rate ($m=17$, 29 and 119 for 6.8, 11.6 and 47.6\,MHz), so 256 consecutive samples hold a whole number of periods and no window is needed. The first six conversions are discarded. The SNDR is the ratio of the power in the signal bin to the power in all other bins except DC. Supply and reference currents are averaged over the same 256 conversions, and the power includes the charge drawn from both reference sources.
+
+The simulations contain no device noise, so the SNDR values are limited by quantization and by errors of the circuit. An ideal 8-bit quantizer applied to the same three coherent test tones gives \ideallo\ to \idealhi\,dB depending on the phase of the input (\idealmean\,dB on average), because the quantization error of a coherently sampled tone is not random; differences of a few tenths of a decibel between the simulated values are therefore not significant. Comparator noise and $kT/C$ noise would lower them.
+
+\subsection{Output Spectra and SNDR}
+Fig.~\ref{fig:spec} shows the three 256-point spectra and Fig.~\ref{fig:sndr} the SNDR as a function of the input frequency. \sndrsentence
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_spectra.pdf}
+\caption{Output spectra (256 samples, 0.95 of full scale, TT, 27\,$^\circ$C, 0.8\,V) for input frequencies of 6.8\,MHz, 11.6\,MHz and 47.6\,MHz.}
+\label{fig:spec}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sndr.pdf}
+\caption{SNDR versus input frequency (TT, 27\,$^\circ$C, 0.8\,V).}
+\label{fig:sndr}
+\end{figure}
+
+\subsection{INL and DNL}
+The static linearity is measured with a slow differential ramp that covers the whole input range with \rampPts\ samples per LSB. The transition level of each code is taken as the midpoint between the last input that gives the lower code and the first input that gives the higher code, so its resolution is \rampRes\,LSB. INL and DNL are computed from the transition levels after removing the offset and gain with an end-point fit. Fig.~\ref{fig:inl} shows the results for the five process corners. \inlsentence
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_inl_dnl.pdf}
+\caption{DNL and INL at the five process corners (0.8\,V, 27\,$^\circ$C). The numbers above each plot are the maximum and minimum values in LSB.}
+\label{fig:inl}
+\end{figure*}
+
+\subsection{Corners, Timing and Power}
+Table~\ref{tab:timing} gives the conversion time at the process and supply corners, and the SNDR at 47.6\,MHz at the corners where it was simulated. \cornersentence
+
+\begin{table}[!t]
+\caption{Conversion Time, SNDR at 47.6\,MHz and Power at Process and Supply Corners (27\,$^\circ$C)}
+\label{tab:timing}
+\centering
+\input{tab_corner.tex}
+\end{table}
+
+\subsection{Figure of Merit and Summary}
+\fomsentence\ Table~\ref{tab:spec} compares the results with the specifications.
+
+\begin{table}[!t]
+\caption{Specifications and Simulated Results (TT, 27\,$^\circ$C, 0.8\,V Unless Noted)}
+\label{tab:spec}
+\centering
+\input{tab_spec.tex}
+\end{table}
+
+\section{Conclusion}
+An 8-bit 102.4-MS/s asynchronous SAR ADC was designed at transistor level in a 12-nm FinFET kit for a 0.8-V supply. It uses only the sampling clock, bootstrapped top-plate sampling, a split capacitor array with a constant common-mode level and a strongARM comparator. \concsentence
+
+The following was not done, and the results should be read accordingly: simulation with the process and simulator named in the assignment; device noise (comparator noise and $kT/C$ noise are absent from every SNDR value); mismatch or Monte Carlo analysis, so capacitor mismatch and comparator offset do not appear in the INL, DNL and SNDR; layout and post-layout simulation, so the wiring capacitance of the array and of the logic is missing from the speed and power figures; temperature corners; and metastability analysis of the self-timed loop. The capacitors are ideal elements.
+
+\begin{thebibliography}{9}
+\bibitem{chen} S.-W. M. Chen and R. W. Brodersen, ``A 6-bit 600-MS/s 5.3-mW asynchronous ADC in 0.13-$\mu$m CMOS,'' \emph{IEEE J. Solid-State Circuits}, vol. 41, no. 12, pp. 2669--2680, Dec. 2006.
+\bibitem{ginsburg} B. P. Ginsburg and A. P. Chandrakasan, ``500-MS/s 5-bit ADC in 65-nm CMOS with split capacitor array DAC,'' \emph{IEEE J. Solid-State Circuits}, vol. 42, no. 4, pp. 739--747, Apr. 2007.
+\bibitem{liu} C.-C. Liu, S.-J. Chang, G.-Y. Huang, and Y.-Z. Lin, ``A 10-bit 50-MS/s SAR ADC with a monotonic capacitor switching procedure,'' \emph{IEEE J. Solid-State Circuits}, vol. 45, no. 4, pp. 731--740, Apr. 2010.
+\bibitem{hong} H.-C. Hong and G.-M. Lee, ``A 65-fJ/conversion-step 0.9-V 200-kS/s rail-to-rail 8-bit successive approximation ADC,'' \emph{IEEE J. Solid-State Circuits}, vol. 42, no. 10, pp. 2161--2168, Oct. 2007.
+\bibitem{abo} A. M. Abo and P. R. Gray, ``A 1.5-V, 10-bit, 14.3-MS/s CMOS pipeline analog-to-digital converter,'' \emph{IEEE J. Solid-State Circuits}, vol. 34, no. 5, pp. 599--606, May 1999.
+\bibitem{razavi} B. Razavi, ``The StrongARM latch [A circuit for all seasons],'' \emph{IEEE Solid-State Circuits Mag.}, vol. 7, no. 2, pp. 12--17, Spring 2015.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,32 @@
+#!/bin/bash
+# sp - run one Spectre job for the 535101 projects on the shared VM.
+#   usage: sp <netlist.scs> [timeout_seconds] [threads]   (default 900 s, 1 thread)
+#   * at most NSLOT of these jobs at once (wait for a slot); hard timeout
+#   * results in <netlist>.raw/ (PSF ASCII), log in <netlist>.log
+#   * refuses to start if /home has less than 20 GB free
+# Delete <netlist>.raw/ as soon as the numbers have been extracted.
+NSLOT=14
+SLOTDIR=%REMOTE_ROOT%/.slots
+net="$1"; tmo="${2:-900}"; thr="${3:-1}"
+[ -f "$net" ] || { echo "sp: no such netlist: $net" >&2; exit 2; }
+mkdir -p "$SLOTDIR"
+avail=$(df -BG --output=avail /home | tail -1 | tr -dc 0-9)
+[ "$avail" -ge 20 ] || { echo "sp: only ${avail}G free on /home, refusing" >&2; exit 3; }
+base="${net%.scs}"
+if [ "$thr" -gt 1 ]; then MT="+mt=$thr"; else MT="-mt"; fi
+while true; do
+  for i in $(seq 1 $NSLOT); do
+    exec 9>"$SLOTDIR/slot$i"
+    if flock -n 9; then
+      rm -rf "$base.raw"
+      timeout "$tmo" spectre -64 $SPX $MT "$net" -format psfascii -raw "$base.raw" \
+          =log "$base.log" >/dev/null 2>&1
+      rc=$?
+      tail -n 3 "$base.log" | grep -E "completes with|terminated" || echo "sp: rc=$rc (124 = timeout); see $base.log"
+      grep -c -i "^ *error" "$base.log" | sed 's/^/sp: error lines: /'
+      du -sh "$base.raw" 2>/dev/null | sed 's/^/sp: raw size: /'
+      exit $rc
+    fi
+  done
+  sleep 2
+done

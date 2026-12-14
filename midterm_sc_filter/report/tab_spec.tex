@@ -1,0 +1,18 @@
+\begin{tabularx}{\columnwidth}{@{}lYY@{}}
+\toprule
+Item & Specification & This design (TT, 27\,$^\circ$C)\\
+\midrule
+Supply voltage & 0.8\,V $\pm$10\,\% & 0.72 to 0.88\,V simulated\\
+Sampling frequency & 20480\,kHz & 20480\,kHz\\
+Passband frequency & 100\,kHz & 100\,kHz\\
+Passband gain & 0\,dB & 0.02\,dB (20\,kHz), $-$0.21\,dB (100\,kHz)\\
+Passband ripple & $\pm$1\,dB & $-$0.21 to $+$0.02\,dB (simulated points); $+$0.17/$-$0.18\,dB ($z$-domain)\\
+Stopband frequency & 2580\,kHz & 2580\,kHz\\
+Stopband attenuation & $\ge$46\,dB & 49.7\,dB\\
+Input and output swing & $\pm$0.5\,V differential & $\pm$0.5\,V input; steady-state output amplitude 0.501\,V at 20\,kHz\\
+Power & as small as possible & 6.7\,$\mu$W (8.4\,$\mu$A at 0.8\,V, TT)\\
+Pole frequency, $Q$ & -- & 144.0\,kHz, 0.79\\
+Capacitance spread & -- & 22.96\\
+Process, simulator & pseudo FinFET kit, HSPICE & 12-nm FinFET kit, Spectre\\
+\bottomrule
+\end{tabularx}

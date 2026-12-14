@@ -1,0 +1,231 @@
+% !TeX program = xelatex
+% 535101 Advanced Analog IC Design, mid-term project: 2nd-order fully differential SC low-pass filter (12-nm FinFET, 0.8 V).
+% Compile twice with XeLaTeX from this folder; figures live in ../figures/.
+% Every simulated number is read from numbers.tex / tab_*.tex, which scripts/make_tables.py generates from results/*.json.
+\documentclass[journal,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[no-math]{fontspec}
+\newfontfamily\diagramfont[BoldFont={Arial Bold}]{Arial}
+\usepackage{amsmath,newtxtext,newtxmath}
+\usepackage{array,booktabs,tabularx,graphicx,url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\makeatletter
+\newcommand{\reportvisualfont}{\diagramfont\bfseries}
+\long\def\@makecaption#1#2{%
+  \ifx\@captype\@IEEEtablestring
+    \begingroup\par\centering\footnotesize\reportvisualfont
+      \@IEEEtabletopskipstrut #1\\#2\par\addvspace{0.5\baselineskip}%
+    \endgroup
+    \@IEEEtablecaptionsepspace
+  \else
+    \@IEEEfigurecaptionsepspace
+    \noindent\parbox[t]{\hsize}{\footnotesize #1.\enspace #2\par}%
+  \fi
+}
+\makeatother
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{3pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.14}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\VDD}{V_{\rm DD}}
+\newcommand{\VCM}{V_{\rm CM}}
+\input{numbers.tex}
+\markboth{535101 ADVANCED ANALOG INTEGRATED CIRCUIT DESIGN --- MID-TERM PROJECT REPORT}
+{SECOND-ORDER SWITCHED-CAPACITOR LOW-PASS FILTER}
+\begin{document}
+\title{A 0.8-V Second-Order Fully Differential Switched-Capacitor Low-Pass Filter with Virtual Grounds at the Negative Rail\\in 12-nm FinFET CMOS}
+\author{
+{\small 535101 Advanced Analog Integrated Circuit Design \quad Mid-Term Design Project Report \quad December 14, 2026}}
+\maketitle
+
+\begin{abstract}
+A second-order fully differential switched-capacitor low-pass filter is designed for a 0.8-V supply and a 20.48-MHz clock. The z-domain prototype is an all-pole biquad with a pole frequency of \protoF\,kHz and a quality factor of \protoQ; it keeps the passband (0 to 100\,kHz) within $+$\protoPmax/$-$\protoPmin\,dB and attenuates 2580\,kHz by \protoStop\,dB. The circuit is a loop of two half-delay integrators with a damping capacitor, built with two-stage Miller OTAs whose PMOS input pairs work with the virtual grounds at the negative rail, so that every switch on a virtual ground is a single NMOS transistor. Clocks and bias currents are generated inside the filter from the single clock input and the supply. Because the model files of the process named in the assignment were not available, the design uses a 12-nm FinFET kit with the same 0.8-V core supply, and it is simulated with Spectre instead of HSPICE. In 0.5-ms transient simulations at the typical corner the gain is \gA\,dB at 20\,kHz, \gB\,dB at 100\,kHz and \gC\,dB at 2580\,kHz, within \errmax\,dB of the z-domain response at the three frequencies, with $\pm$0.5-V differential output swing and a supply current of \IddTT\,$\mu$A (\PwrTT\,$\mu$W). The capacitance spread is \spread. Layout, post-layout simulation, noise and mismatch analysis were not done.
+\end{abstract}
+\begin{IEEEkeywords}
+Switched-capacitor filter, biquad, FinFET, low voltage, two-stage OTA, common-mode feedback, non-overlapping clock.
+\end{IEEEkeywords}
+
+\section{Motivation and Project Overview}
+\IEEEPARstart{T}{he} assignment asks for a second-order fully differential low-pass switched-capacitor (SC) filter with a sampling frequency of 20.48\,MHz. The passband extends to 100\,kHz with 0\,dB of gain and at most $\pm$1\,dB of ripple, and the attenuation at and above 2580\,kHz must be at least 46\,dB. The supply is 0.8\,V $\pm$10\,\%, the differential input and output swings are $\pm$0.5\,V, and the power is to be as small as possible. The netlist may use only the pins AVDD, AVSS, VCM, VIP, VIN, VOP, VON and CLK; it may not contain independent sources, the amplifiers and switches must be made of MOSFETs, and the non-overlapping clocks must be generated at transistor level.
+
+Two points of the assignment are handled differently here, and both affect how the results should be read.
+\begin{itemize}
+\item \emph{Process.} The assignment names a pseudo FinFET technology whose model files were not available on the machines used for this work. The design therefore uses the core devices of a 12-nm FinFET kit, which has the same nominal 0.8-V supply. Device sizes are given as gate length and number of fins.
+\item \emph{Simulator.} HSPICE was not available on the simulation machine. All results come from Spectre transient analyses. The deliverable netlist is written in SPICE syntax with the required pin order and is read by Spectre in its SPICE mode; it has not been run in HSPICE.
+\end{itemize}
+
+The low supply is the main difficulty. With a 0.36-V common-mode level at the minimum supply, a transistor switch that must pass a mid-rail voltage has only a few tens of millivolts of overdrive, and an input pair with a tail current source has almost no headroom. Section~\ref{sec:arch} explains how the filter avoids both problems by placing the amplifier inputs at the negative rail.
+
+\section{Literature Survey}
+Switched-capacitor filters replace the resistors of an active-RC filter with capacitors that are switched at a rate well above the signal band, so that the pole frequencies depend on capacitor ratios and on the clock frequency~\cite{brodersen,gregorian}. Fleischer and Laker described a family of two-integrator-loop biquads in which one integrator is inverting and delay-free and the other is non-inverting and delaying, which removes the excess phase of a loop built from two forward-Euler integrators~\cite{fleischer}. In a fully differential circuit the sign of any branch is set by crossing the two wires, so every branch can be of the parasitic-insensitive delaying type. If the two integrators work on opposite clock phases, each contributes half a period of delay and the loop has the same lossless-discrete-integrator form, while no amplifier has to settle through another one. The filter in this report uses that arrangement.
+
+The output common-mode level of a fully differential amplifier is commonly set by a switched-capacitor common-mode feedback (CMFB) network, which loads the amplifier only capacitively and does not limit the output swing~\cite{senderowicz,choksi}. At low supply voltages the difficult element is the switch that connects to a signal near mid-rail; the switched-opamp technique removes those switches altogether~\cite{crols}. The present design keeps conventional switches but moves the virtual grounds to the negative rail, a choice that is possible because an SC integrator defines the DC level of its summing node by charge balance and not by the output common-mode level.
+
+\section{Architecture}
+\label{sec:arch}
+\subsection{z-Domain Prototype}
+Let integrator~1 sample its inputs in $\phi_1$ and integrate in $\phi_2$, and let integrator~2 sample the output of integrator~1 in $\phi_2$ and integrate in $\phi_1$. With $a_1=C_1/C_{I1}$, $a_2=C_2/C_{I1}$, $a_3=C_3/C_{I1}$ and $b=C_4/C_{I2}$, and with $n$ counting the ends of $\phi_2$,
+\begin{align}
+V_1[n] &= (1-a_3)V_1[n-1] + a_1V_{in}[n-\tfrac12] - a_2V_{out}[n-\tfrac12],\\
+V_{out}[n+\tfrac12] &= V_{out}[n-\tfrac12] + bV_1[n].
+\end{align}
+Taking z-transforms and eliminating $V_1$ gives
+\begin{equation}
+H(z)=\frac{V_{out}}{V_{in}}=\frac{a_1b\,z^{-1}}{1-(2-a_3-a_2b)z^{-1}+(1-a_3)z^{-2}} .
+\label{eq:hz}
+\end{equation}
+The DC gain is $a_1/a_2$. The poles are at $re^{\pm j\theta}$ with $r^2=1-a_3$ and $2r\cos\theta=2-a_3-a_2b$, so $a_3$ sets the damping and the product $a_2b$ sets the pole frequency. The transfer function from the input to the internal output is $H_1(z)=a_1z^{-1/2}(1-z^{-1})/D(z)$, where $D(z)$ is the denominator of~\eqref{eq:hz}.
+
+The coefficients were chosen by a search over the pole frequency $f_0$ and the quality factor $Q$ of the equivalent continuous-time pole pair ($z=e^{sT}$). For every candidate the exact response of~\eqref{eq:hz} was evaluated; candidates with less than 49\,dB of attenuation from 2580\,kHz to the Nyquist frequency were rejected, which leaves 3\,dB of margin, and the one with the smallest passband deviation from 0\,dB was kept. With $a_1=a_2=b$, which gives unity DC gain and equal signal levels at the two amplifier outputs near the pole frequency, the result rounded to the capacitor values of Table~\ref{tab:caps} is $a_1=a_2=b=0.043554$ and $a_3=0.054399$. The poles lie at radius 0.97242 and angle $\pm$0.034185\,rad, which corresponds to $f_0=\protoF$\,kHz and $Q=\protoQ$. Fig.~\ref{fig:bode} shows the magnitude and phase of~\eqref{eq:hz}. The passband stays between $+$\protoPmax\,dB and $-$\protoPmin\,dB, and the attenuation at 2580\,kHz is \protoStop\,dB; it increases monotonically above that frequency.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_bode.pdf}
+\caption{Magnitude and phase of the z-domain prototype~\eqref{eq:hz}. The dots mark 20\,kHz, 100\,kHz and 2580\,kHz.}
+\label{fig:bode}
+\end{figure}
+
+\subsection{Switched-Capacitor Implementation}
+Fig.~\ref{fig:block} is the block diagram and Fig.~\ref{fig:branch} shows one switched-capacitor branch. All four branches have the same structure. The signal-side plate L is connected to the signal in the sampling phase and to $\VCM$ in the transfer phase; the other plate R is connected to AVSS in the sampling phase and to the summing node in the transfer phase. The R-side switches are driven by the early clocks and the L-side switches by clocks that fall about \clkdel\,ps later, so the charge injected at the sampling instant does not depend on the signal. The input branch $C_1$ is connected straight, and the loop branch $C_2$ and the damping branch $C_3$ are cross-coupled to obtain the negative signs.
+
+Because plate R is reset to AVSS in every period, the summing nodes settle to the AVSS potential, whatever the output common-mode level is; the integrating capacitors hold the difference. This has three consequences. First, the R-side switches are single NMOS transistors with the full supply as gate drive. Second, an off switch on a summing node has no voltage across it, so its leakage does not disturb the stored charge. Third, the amplifier can use a PMOS input pair with its gates at AVSS, which leaves more than 0.3\,V for the tail current source even at the minimum supply. Only the L-side switches see mid-rail voltages. They are transmission gates of the lowest-threshold devices; they drive 10-fF capacitors, so a resistance of several tens of kilohms is acceptable.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_block_diagram.pdf}
+\caption{Block diagram of the filter. Each line is a differential pair. The branches $C_2$ and $C_3$ are cross-coupled (negative sign).}
+\label{fig:block}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sc_branch.pdf}
+\caption{One switched-capacitor branch. $\phi_A$ is the sampling phase and $\phi_B$ the transfer phase; the suffix d marks the delayed clocks.}
+\label{fig:branch}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Capacitors of the Filter (per Side)}
+\label{tab:caps}
+\centering
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Capacitor & Function & Value (fF) & Ratio to $C_I$\\
+\midrule
+$C_1$ & input branch & 10 & 0.043554\\
+$C_2$ & loop feedback from $V_{out}$ & 10 & 0.043554\\
+$C_3$ & damping of integrator 1 & 12.49 & 0.054399\\
+$C_4$ & coupling from $V_1$ to integrator 2 & 10 & 0.043554\\
+$C_{I1}$, $C_{I2}$ & integrating capacitors & 229.6 & 1\\
+\midrule
+\multicolumn{2}{@{}l}{Capacitance spread $C_{I}/C_1$} & \multicolumn{2}{c}{\spread}\\
+\multicolumn{2}{@{}l}{Total filter capacitance (both sides)} & \multicolumn{2}{c}{1003\,fF}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The capacitance spread is $C_I/C_1=\spread$ (Table~\ref{tab:caps}). It is set by the ratio of the clock frequency to the pole frequency, $1/(2\pi f_0T)\approx 23$, and cannot be reduced by redistributing $a_2$ and $b$, because only their product is fixed. The 10-fF unit was chosen as a compromise between power and the sensitivity to switch parasitics. The capacitors are ideal elements in the netlist, as in the netlist template of the assignment. The compensation and CMFB capacitors inside the amplifiers (40\,fF, 4\,fF and 2\,fF) are not part of the filter transfer function and are not counted in the spread.
+
+\subsection{Amplifier}
+Fig.~\ref{fig:ota} shows the two-stage amplifier and Table~\ref{tab:dev} its devices. The first stage is a PMOS pair with an NMOS load that is split into a diode-connected part (M3, M4, five fins) and a cross-coupled part (M5, M6, four fins). For common-mode signals the load is a diode, which fixes the first-stage output level at one NMOS gate-source voltage without a feedback loop. For differential signals the cross-coupled part cancels four fifths of the diode conductance, which raises the first-stage gain. The 5:4 ratio keeps the differential load resistance positive with margin for mismatch. The second stage is an NMOS common-source stage (M7, M8) that mirrors the first-stage load current with a ratio of 48:9, and its PMOS current sources (M9, M10) are controlled by the SC-CMFB network. Both rails of the output stage are a single transistor in weak inversion, so each output can swing from about 0.1\,V to $\VDD-0.1$\,V. Miller capacitors of 40\,fF with 10-k$\Omega$ zero-nulling resistors compensate the amplifier.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{sch_ota.pdf}
+\caption{Two-stage OTA. The CMFB network (two 4-fF sensing capacitors, two 2-fF switched capacitors and eight transmission gates) generates VCMFB and is not drawn.}
+\label{fig:ota}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Devices of the Amplifier and Bias Generator}
+\label{tab:dev}
+\centering
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Device & Function & Type & $L$ (nm) / fins\\
+\midrule
+MT & tail current source & PMOS LVT & 240 / 6\\
+M1, M2 & input pair & PMOS SVT & 72 / 2\\
+M3, M4 & load, diode part & NMOS LVT & 120 / 5\\
+M5, M6 & load, cross-coupled part & NMOS LVT & 120 / 4\\
+M7, M8 & second-stage driver & NMOS LVT & 120 / 48\\
+M9, M10 & second-stage current source & PMOS LVT & 120 / 16\\
+$C_C$, $R_Z$ & Miller compensation & ideal & 40\,fF, 10\,k$\Omega$\\
+\midrule
+MPB, MPB2 & bias diode and mirror & PMOS LVT & 240 / 2\\
+MNB, MNB2 & NMOS mirror & NMOS LVT & 120 / 4\\
+MPC & CMFB reference diode & PMOS LVT & 120 / 2\\
+$R_B$ & bias resistor & ideal & 1.7\,M$\Omega$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The CMFB network senses the two outputs with 4-fF capacitors connected to the gates of M9 and M10. A pair of 2-fF capacitors is charged in $\phi_1$ between $\VCM$ and the reference gate voltage of a diode-connected replica (MPC) and is connected across the sensing capacitors in $\phi_2$. The common-mode loop contains only the second stage, because the first-stage output is held by the diode load, so it has a single dominant pole.
+
+\subsection{Bias and Clock Generation}
+The bias generator contains no independent source. A 1.7-M$\Omega$ resistor from a diode-connected PMOS transistor to AVSS defines a current of about $(\VDD-V_{SG})/R_B$, which is mirrored into the tail current sources of both amplifiers and into the CMFB reference diode. The current follows the supply voltage, which is visible in the corner results of Section~\ref{sec:res}; a supply-independent reference was not needed to meet the specification.
+
+The clock generator is a cross-coupled NAND pair with inverter delay lines. From CLK it produces the early phases $\phi_1$, $\phi_2$, the delayed phases $\phi_{1d}$, $\phi_{2d}$ and their complements for the transmission gates. The delay elements are inverters with 240-nm gate length. In the typical corner the delayed phases follow the early phases by \clkdel\,ps and the non-overlap time between $\phi_{1d}$ and $\phi_2$ is \clknov\,ps. The logic gates use two-fin devices with 16-nm gate length; the switches use two-fin devices.
+
+\section{Simulation Results}
+\label{sec:res}
+\subsection{Method}
+All results are Spectre transient simulations of the complete transistor-level netlist, with ideal sources only for the supply, $\VCM=\VDD/2$, the 20.48-MHz clock (50-ps edges) and the differential sinusoidal input of $\pm$0.5\,V. Each run lasts 0.5\,ms (10240 clock periods), as the assignment requires. The outputs are read once per clock period at the end of the phase in which the amplifier integrates: $V_{out}$ at the end of $\phi_1$ and $V_1$ at the end of $\phi_2$. The amplitude and phase are obtained from a least-squares fit of a sinusoid at the input frequency to the last 1024 periods, which contain a whole number of input periods at the three test frequencies. They are compared with $H(e^{j\omega T})$ and $H_1(e^{j\omega T})$ from~\eqref{eq:hz}; this is the comparison with the AC response that the assignment asks for. The supply current is the average over the same 1024 periods.
+
+\subsection{Transient Waveforms}
+Fig.~\ref{fig:tran} shows the two amplifier outputs for the three input frequencies. The left column covers the whole 0.5\,ms with one point per clock period, and the right column shows the last periods with 20 points per clock period. The start-up transient, during which the summing nodes settle to AVSS and the CMFB capacitors charge, is over within the first few microseconds.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_tran.pdf}
+\caption{Transient simulation results (TT, 27\,$^\circ$C, 0.8\,V) of the differential outputs of OTA1 ($V_1$, internal output) and OTA2 ($V_{out}$, primary output) with $\pm$0.5-V differential sinusoidal inputs of 20\,kHz, 100\,kHz and 2580\,kHz.}
+\label{fig:tran}
+\end{figure*}
+
+\subsection{Comparison with the z-Domain Response}
+Table~\ref{tab:freq} compares the steady-state amplitudes and phases with the z-domain transfer functions. \freqsentence
+
+\begin{table}[!t]
+\caption{Steady-State Transient Results Versus the z-Domain Response (TT, 27\,$^\circ$C, 0.8\,V, 0.5-ms Runs)}
+\label{tab:freq}
+\centering
+\input{tab_freq.tex}
+\end{table}
+
+\subsection{Corners and Supply}
+Table~\ref{tab:corner} lists shorter runs (60\,$\mu$s, 100-kHz input) at process and supply corners. \cornersentence
+
+\begin{table}[!t]
+\caption{Gain at 100\,kHz and Supply Current at Process and Supply Corners (27\,$^\circ$C, 60-$\mu$s Runs)}
+\label{tab:corner}
+\centering
+\input{tab_corner.tex}
+\end{table}
+
+\subsection{Specification Summary}
+Table~\ref{tab:spec} repeats the specification table of the assignment with the simulated values.
+
+\begin{table}[!t]
+\caption{Design Specification Table with the Results of This Design}
+\label{tab:spec}
+\centering
+\input{tab_spec.tex}
+\end{table}
+
+\section{Conclusion}
+A second-order fully differential SC low-pass filter for a 0.8-V supply and a 20.48-MHz clock was designed at transistor level in a 12-nm FinFET kit. The prototype has $f_0=\protoF$\,kHz and $Q=\protoQ$ and a capacitance spread of \spread. Placing the virtual grounds at the negative rail allows NMOS-only switches on the summing nodes and a PMOS-input two-stage amplifier with rail-to-rail output stages. In 0.5-ms transient simulations the filter follows the z-domain response within \errmax\,dB at 20\,kHz, 100\,kHz and 2580\,kHz and draws \IddTT\,$\mu$A.
+
+The following was not done, and the results should be read accordingly: simulation with the process and simulator named in the assignment; layout and post-layout simulation; noise analysis (the sampled thermal noise of the 10-fF capacitors is not included in any result); mismatch or Monte Carlo analysis, including the mismatch of the cross-coupled load; temperature corners; and a stability analysis of the amplifier in the frequency domain, which is covered only indirectly by the settling behaviour in the transient runs. The capacitors and the three resistors per amplifier and bias cell are ideal elements.
+
+\begin{thebibliography}{9}
+\bibitem{brodersen} R. W. Brodersen, P. R. Gray, and D. A. Hodges, ``MOS switched-capacitor filters,'' \emph{Proc. IEEE}, vol. 67, no. 1, pp. 61--75, Jan. 1979.
+\bibitem{gregorian} R. Gregorian and G. C. Temes, \emph{Analog MOS Integrated Circuits for Signal Processing}. New York, NY, USA: Wiley, 1986.
+\bibitem{fleischer} P. E. Fleischer and K. R. Laker, ``A family of active switched capacitor biquad building blocks,'' \emph{Bell Syst. Tech. J.}, vol. 58, no. 10, pp. 2235--2269, Dec. 1979.
+\bibitem{senderowicz} D. Senderowicz, S. F. Dreyer, J. H. Huggins, C. F. Rahim, and C. A. Laber, ``A family of differential NMOS analog circuits for a PCM codec filter chip,'' \emph{IEEE J. Solid-State Circuits}, vol. 17, no. 6, pp. 1014--1023, Dec. 1982.
+\bibitem{choksi} O. Choksi and L. R. Carley, ``Analysis of switched-capacitor common-mode feedback circuit,'' \emph{IEEE Trans. Circuits Syst. II, Analog Digit. Signal Process.}, vol. 50, no. 12, pp. 906--917, Dec. 2003.
+\bibitem{crols} J. Crols and M. Steyaert, ``Switched-opamp: An approach to realize full CMOS switched-capacitor circuits at very low power supply voltages,'' \emph{IEEE J. Solid-State Circuits}, vol. 29, no. 8, pp. 936--942, Aug. 1994.
+\end{thebibliography}
+\end{document}

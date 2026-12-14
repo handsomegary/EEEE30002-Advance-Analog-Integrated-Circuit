@@ -1,0 +1,15 @@
+% Shared style for the transistor-level schematics in the project reports (circuitikz, American symbols, Razavi-style labels).
+% Needs: \usepackage[american]{circuitikz}, xcolor. Inputs/outputs: blue bold upright (\schfont = Arial in the report).
+\definecolor{sigblue}{RGB}{31,63,191}
+\ctikzset{tripoles/mos style/arrows}          % arrow on the source of every MOS
+\ctikzset{tripoles/pmos style/emptycircle}    % gate bubble on PMOS
+\ctikzset{bipoles/length=1.1cm}
+\providecommand{\schfont}{}
+\providecommand{\sig}[1]{{\schfont\color{sigblue}\bfseries #1}}   % input / output / supply name: blue bold upright
+\providecommand{\dev}[1]{{\schfont\bfseries #1}}                  % device or block name: bold
+\providecommand{\val}[1]{{\schfont\footnotesize #1}}              % size / value note
+\providecommand{\unsansmath}{}
+\providecommand{\ohm}{{\unsansmath$\Omega$}}   % Omega from the roman math font (sans fonts lack it)
+\tikzset{rail/.style={line width=1.6pt}}
+\tikzset{every picture/.style={line width=0.75pt}}
+\tikzset{blk/.style={draw, line width=1.3pt, fill=white, inner sep=2pt}}

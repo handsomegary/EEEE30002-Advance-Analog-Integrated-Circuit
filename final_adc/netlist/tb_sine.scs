@@ -1,0 +1,28 @@
+// sine-wave testbench for the SAR ADC: coherent tone, 256 samples
+simulator lang=spectre
+include "%MODEL_DIR%/mos_tt.scs"
+parameters vdd=0.8 vcmv=0.4 vpp=1 fs=102.4M mbin=17 nsmp=24 amp=0.95*vpp/4 tper=1/fs
+simulator lang=spice
+.include "adc.spi"
+xdut avdd 0 vrefp vrefn vcm vip vin d7 d6 d5 d4 d3 d2 d1 d0 clk ADC
+simulator lang=spectre
+Vdd (avdd 0) vsource dc=vdd
+Vrp (vrefp 0) vsource dc=vcmv+vpp/4
+Vrn (vrefn 0) vsource dc=vcmv-vpp/4
+Vcm (vcm 0) vsource dc=vcmv
+Vclk (clk 0) vsource type=pulse val0=0 val1=vdd period=tper rise=20p fall=20p width=tper/2-20p delay=1n
+Vip (vip vcm) vsource type=sine ampl=amp freq=mbin*fs/256
+Vin (vin vcm) vsource type=sine ampl=amp freq=mbin*fs/256 sinephase=180
+// current meters: 30 us low-pass of 1e6*I; sine_meas.py inverts the filter exactly
+Fdd (0 qdd) cccs probe=Vdd gain=1
+Cdd (qdd 0) capacitor c=30n
+Rdd (qdd 0) resistor r=1k
+Frp (0 qrp) cccs probe=Vrp gain=1
+Crp (qrp 0) capacitor c=30n
+Rrp (qrp 0) resistor r=1k
+Frn (0 qrn) cccs probe=Vrn gain=1
+Crn (qrn 0) capacitor c=30n
+Rrn (qrn 0) resistor r=1k
+opt options temp=27 save=selected reltol=1e-3 vabstol=1e-6 iabstol=1e-12 gmin=1e-15
+save d7 d6 d5 d4 d3 d2 d1 d0 qdd qrp qrn vip vin
+tr tran stop=1n+(nsmp+0.75)*tper errpreset=moderate strobeperiod=tper strobedelay=1n+0.75*tper

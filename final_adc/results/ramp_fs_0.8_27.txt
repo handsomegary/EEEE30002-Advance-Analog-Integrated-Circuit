@@ -1,0 +1,1 @@
+DNL +0.128/-0.122 LSB  INL +0.112/-0.048 LSB  LSB(fit)=3.8947 mV gain err -0.30% offset -0.06 LSB  ramp step 0.121 LSB nonmono 0

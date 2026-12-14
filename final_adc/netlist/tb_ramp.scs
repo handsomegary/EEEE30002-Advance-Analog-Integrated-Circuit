@@ -1,0 +1,19 @@
+// slow-ramp testbench for static linearity: pts samples per LSB, input from -130 to +130 LSB
+simulator lang=spectre
+include "%MODEL_DIR%/mos_tt.scs"
+parameters vdd=0.8 vcmv=0.4 vpp=1 fs=102.4M pts=8 seg0=-130 seg1=130 tper=1/fs lsb=vpp/256 nsmp=(seg1-seg0)*pts ta=1n+2*tper tb=1n+(nsmp+2)*tper va=seg0*lsb vb=seg1*lsb tend=1n+(nsmp+4.75)*tper
+simulator lang=spice
+.include "adc.spi"
+xdut avdd 0 vrefp vrefn vcm vip vin d7 d6 d5 d4 d3 d2 d1 d0 clk ADC
+simulator lang=spectre
+Vdd (avdd 0) vsource dc=vdd
+Vrp (vrefp 0) vsource dc=vcmv+vpp/4
+Vrn (vrefn 0) vsource dc=vcmv-vpp/4
+Vcm (vcm 0) vsource dc=vcmv
+Vclk (clk 0) vsource type=pulse val0=0 val1=vdd period=tper rise=20p fall=20p width=tper/2-20p delay=1n
+Vd (vd 0) vsource type=pwl wave=[0 va ta va tb vb]
+Eip (vip vcm vd 0) vcvs gain=0.5
+Ein (vin vcm vd 0) vcvs gain=-0.5
+opt options temp=27 save=selected reltol=1e-3 vabstol=1e-6 iabstol=1e-12 gmin=1e-15
+save d7 d6 d5 d4 d3 d2 d1 d0 vd
+tr tran stop=tend errpreset=moderate strobeperiod=tper strobedelay=1n+0.75*tper

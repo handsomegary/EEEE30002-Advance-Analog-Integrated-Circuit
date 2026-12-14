@@ -1,0 +1,20 @@
+// gm, gds, id vs VGS and L (TT, 27C), |VDS| = 0.25 V, 2 fins
+simulator lang=spectre
+include "%MODEL_DIR%/mos_tt.scs"
+parameters vg=0.3 vd=0.25 lg=16n
+Vg (g 0) vsource dc=vg
+Vd (d 0) vsource dc=vd
+Vs (vdd 0) vsource dc=0.8
+Vgp (gp 0) vsource dc=0.8-vg
+Vdp (dp 0) vsource dc=0.8-vd
+MNS (d g 0 0) nmos_svt l=lg nfin=2
+MNL (d g 0 0) nmos_lvt l=lg nfin=2
+MNU (d g 0 0) nmos_ulvt l=lg nfin=2
+MPS (dp gp vdd vdd) pmos_svt l=lg nfin=2
+MPL (dp gp vdd vdd) pmos_lvt l=lg nfin=2
+MPU (dp gp vdd vdd) pmos_ulvt l=lg nfin=2
+opt options temp=27 save=selected
+save MNS:ids MNS:gm MNS:gds MNL:ids MNL:gm MNL:gds MNU:ids MNU:gm MNU:gds MPS:ids MPS:gm MPS:gds MPL:ids MPL:gm MPL:gds MPU:ids MPU:gm MPU:gds MNS:cgg MPS:cgg
+swl sweep param=lg values=[16n 36n 72n 120n 240n] {
+  sw dc param=vg start=0.15 stop=0.5 step=0.05
+}

@@ -1,0 +1,50 @@
+% bootstrapped sampling switch (subckt bsw in netlist/adc.spi)
+\documentclass[border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\setmainfont{Arial}\setsansfont{Arial}
+\usepackage[american]{circuitikz}
+\usepackage{xcolor}\usepackage{sansmath}
+\input{sch_macros.tex}
+\begin{document}
+\sansmath
+\begin{circuitikz}
+  \draw[rail] (0,7.6) -- (16.0,7.6) node[right] {\sig{AVDD}};
+  \draw[rail] (0,0) -- (16.0,0) node[right] {\sig{AVSS}};
+  \draw (1.5,6.7) node[pmos] (M2) {}; \draw (M2.S) -- (1.5,7.6); \node[right=1pt] at (M2.east) {\dev{M2}};
+  \draw (M2.G) -- ++(-0.3,0) node[ocirc] {} node[left=2pt] {\sig{G}};
+  \draw (M2.D) -- (1.5,5.9) node[circ] {} -- (1.5,5.2);
+  \draw (1.5,5.2) to[C, l_=\dev{C\textsubscript{B}}] (1.5,3.2) -- (1.5,2.6) node[circ] {};
+  \node[left] at (1.5,5.9) {\sig{CT}}; \node[left] at (1.5,2.6) {\sig{CB}};
+  \draw (1.5,0.9) node[nmos] (M1) {}; \draw (M1.S) -- (1.5,0); \draw (M1.D) -- (1.5,2.6); \node[right=1pt] at (M1.east) {\dev{M1}};
+  \draw (M1.G) -- ++(-0.3,0) node[ocirc] {} node[left=2pt] {\sig{TRKB}};
+  % M3
+  \draw (5,5.1) node[pmos, xscale=-1] (M3) {}; \node[left=1pt] at (M3.east) {\dev{M3}};
+  \draw (1.5,5.9) -- (5,5.9) -- (M3.S);
+  \draw (M3.D) -- (5,3.9) node[ocirc] {} node[below=2pt] {\sig{G}};
+  \draw (M3.G) -- (6.6,5.1) node[circ] {}; \node[above left] at (6.6,5.1) {\sig{E}};
+  % M6
+  \draw (6.6,6.7) node[pmos] (M6) {}; \draw (M6.S) -- (6.6,7.6); \draw (M6.D) -- (6.6,4.6); \node[right=1pt] at (M6.east) {\dev{M6}};
+  \draw (M6.G) -- ++(-0.3,0) node[ocirc] {} node[above=2pt] {\sig{TRK}};
+  % M4, M5
+  \draw (6.6,3.6) node[nmos] (M4) {}; \draw (8.2,3.6) node[nmos, xscale=-1] (M5) {};
+  \draw (M4.D) -- (6.6,4.6) node[circ] {} -- (8.2,4.6) -- (M5.D);
+  \draw (M4.S) -- (6.6,2.6) node[circ] {}; \draw (M5.S) -- (8.2,2.6) -- (1.5,2.6);
+  \draw (M4.G) -- ++(-0.2,0) node[ocirc] {} node[below=2pt] {\sig{TRK}};
+  \draw (M5.G) -- ++(0.2,0) node[ocirc] {} node[above=2pt] {\sig{G}};
+  \node[right=0pt] at (M4.east) {\dev{M4}}; \node[left=0pt] at (M5.east) {\dev{M5}};
+  % M7, M8
+  \draw (11.8,3.7) node[nmos] (M7) {}; \draw (11.8,1.6) node[nmos] (M8) {};
+  \draw (M7.D) -- (11.8,5.0) node[ocirc] {} node[above=2pt] {\sig{G}};
+  \draw (M7.S) -- (M8.D); \draw (M8.S) -- (11.8,0);
+  \draw (M7.G) -- ++(-0.3,0) node[ocirc] {} node[left=2pt] {\sig{AVDD}}; \draw (M8.G) -- ++(-0.3,0) node[ocirc] {} node[left=2pt] {\sig{TRKB}};
+  \node[right=1pt] at (M7.east) {\dev{M7}}; \node[right=1pt] at (M8.east) {\dev{M8}};
+  % M9 and MSW
+  \draw (13.6,3.0) node[nmos] (M9) {}; \node[right=1pt] at (M9.east) {\dev{M9}};
+  \draw (M9.D) -- (13.6,4.3) node[ocirc] {} node[above=2pt] {\sig{CB}};
+  \draw (M9.G) -- ++(-0.2,0) node[ocirc] {} node[above=2pt] {\sig{G}};
+  \draw (15.3,3.0) node[nmos] (MS) {}; \node[right=1pt] at (MS.east) {\dev{MSW}};
+  \draw (MS.D) -- (15.3,4.3) node[ocirc] {} node[above=2pt] {\sig{VO}};
+  \draw (MS.G) -- ++(-0.2,0) node[ocirc] {} node[above=2pt] {\sig{G}};
+  \draw (M9.S) -- (13.6,1.6) -- (15.3,1.6) -- (MS.S); \draw (14.45,1.6) node[circ] {} -- (14.45,1.0) node[ocirc] {} node[below=2pt] {\sig{VI}};
+\end{circuitikz}
+\end{document}

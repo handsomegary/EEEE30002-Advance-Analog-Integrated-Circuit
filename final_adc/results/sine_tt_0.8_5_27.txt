@@ -1,0 +1,1 @@
+bin 5 fin=2.00 MHz SNDR=49.78 dB ENOB=7.98 SFDR=61.0 dB (bin 59) amp=121.9 LSB codes 6..249 | Idd=22.3 uA Irefp=2.94 uA Irefn=-2.94 uA P=19.3 uW

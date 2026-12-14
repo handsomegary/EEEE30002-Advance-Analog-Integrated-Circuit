@@ -1,0 +1,41 @@
+% strongARM comparator (subckt comp in netlist/adc.spi)
+\documentclass[border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\setmainfont{Arial}\setsansfont{Arial}
+\usepackage[american]{circuitikz}
+\usepackage{xcolor}\usepackage{sansmath}
+\input{sch_macros.tex}
+\begin{document}
+\sansmath
+\begin{circuitikz}
+  \draw[rail] (0,8.2) -- (10,8.2) node[right] {\sig{AVDD}};
+  \draw[rail] (0,0) -- (10,0) node[right] {\sig{AVSS}};
+  \draw (5,0.9) node[nmos] (MT) {}; \draw (MT.S) -- (5,0); \node[right=1pt] at (MT.east) {\dev{MT}};
+  \draw (MT.G) -- ++(-0.4,0) node[ocirc] {} node[left=2pt] {\sig{CK}};
+  \draw (MT.D) -- (5,1.8) node[circ] {};
+  \draw (3.5,2.7) node[nmos] (M1) {}; \draw (6.5,2.7) node[nmos, xscale=-1] (M2) {};
+  \draw (M1.S) -- (3.5,1.8) -- (6.5,1.8) -- (M2.S);
+  \draw (M1.G) -- ++(-0.4,0) node[ocirc] {} node[left=2pt] {\sig{IP}};
+  \draw (M2.G) -- ++(0.4,0) node[ocirc] {} node[right=2pt] {\sig{IN}};
+  \node[right=1pt] at (M1.east) {\dev{M1}}; \node[left=1pt] at (M2.east) {\dev{M2}};
+  \draw (3.5,4.6) node[nmos] (M3) {}; \draw (6.5,4.6) node[nmos, xscale=-1] (M4) {};
+  \draw (3.5,6.9) node[pmos] (M5) {}; \draw (6.5,6.9) node[pmos, xscale=-1] (M6) {};
+  \draw (M1.D) -- (M3.S); \draw (M2.D) -- (M4.S);
+  \draw (M3.D) -- (M5.D); \draw (M4.D) -- (M6.D); \draw (M5.S) -- (3.5,8.2); \draw (M6.S) -- (6.5,8.2);
+  \node[right=1pt] at (M3.east) {\dev{M3}}; \node[left=1pt] at (M4.east) {\dev{M4}};
+  \node[right=1pt] at (M5.east) {\dev{M5}}; \node[left=1pt] at (M6.east) {\dev{M6}};
+  % cross coupling
+  \draw (M3.G) -- (2.5,4.6) -- (2.5,6.9) -- (M5.G); \draw (M4.G) -- (7.5,4.6) -- (7.5,6.9) -- (M6.G);
+  \draw (2.5,5.5) node[circ] {} -- (4.4,5.5) -- (5.6,6.0) -- (6.5,6.0) node[circ] {};
+  \draw (7.5,5.5) node[circ] {} -- (5.6,5.5) -- (4.4,6.0) -- (3.5,6.0) node[circ] {};
+  \node[above right] at (3.5,6.0) {\sig{XN}}; \node[above left] at (6.5,6.0) {\sig{XP}};
+  % reset devices
+  \draw (1.2,6.9) node[pmos] (R1) {}; \draw (8.8,6.9) node[pmos, xscale=-1] (R2) {};
+  \draw (R1.S) -- (1.2,8.2); \draw (R2.S) -- (8.8,8.2);
+  \draw (R1.D) -- (1.2,6.0) -- (1.6,6.0) node[right] {\sig{XN}}; \draw (R2.D) -- (8.8,6.0) -- (8.4,6.0) node[left] {\sig{XP}};
+  \draw (R1.G) -- ++(-0.2,0) node[ocirc] {} node[above=2pt] {\sig{CK}}; \draw (R2.G) -- ++(0.2,0) node[ocirc] {} node[above=2pt] {\sig{CK}};
+  \node[right=1pt] at (R1.east) {\dev{MR1}}; \node[left=1pt] at (R2.east) {\dev{MR2}};
+  \draw (3.5,3.65) node[circ] {} -- (1.9,3.65) node[left] {\sig{D1}}; \draw (6.5,3.65) node[circ] {} -- (8.1,3.65) node[right] {\sig{D2}};
+  \node[align=left, anchor=north west, font=\footnotesize] at (0,-0.3) {MR3, MR4 (not drawn): PMOS from AVDD to D1, D2, gate CK.\quad OUTP = inverter(XN),\ OUTN = inverter(XP).};
+\end{circuitikz}
+\end{document}

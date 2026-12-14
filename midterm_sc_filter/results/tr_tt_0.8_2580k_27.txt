@@ -1,0 +1,3 @@
+V2: amp=0.00163 V gain=-49.721 dB ideal=-49.673 dB err=-0.048 dB | phase=-176.51 ideal=-176.16 diff=-0.35 deg | offset=0.00 mV resid=0.012 mV
+V1: amp=0.02900 V gain=-24.731 dB ideal=-24.712 dB err=-0.018 dB | phase=-86.31 ideal=-86.16 diff=-0.15 deg | offset=-0.00 mV resid=0.012 mV
+Idd(avg)=8.41 uA  Vocm=0.396 V1cm=0.397  Vo range [-0.002,0.002]  V1 range [-0.030,0.030]  x1p=4.2 mV x2p=5.7 mV

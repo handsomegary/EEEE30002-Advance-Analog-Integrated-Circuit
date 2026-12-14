@@ -1,0 +1,46 @@
+=== period 1 (CLK rises at 10.766 ns)
+  xdut.rst     r28 f138
+  xdut.conv    r67 f2132
+  xdut.convd   r174 f2149
+  xdut.trk     f75 r2143
+  xdut.q7      f59 r226
+  xdut.q0      f60 r2124
+  cmpck rise ps: 176 449 718 988 1260 1528 1798 2074
+  valid rise ps: 209 481 750 1022 1294 1563 1839 2107
+  vp-vn at cmpck rise (mV): 211.2 -38.0 86.6 24.3 -6.8 8.7 0.9 -3.0  cm(mV): 398 398 398 398 398 398 398 396
+  input diff at sampling (mV) 211.0 ; boosted gate max 1.325 V; vp,vn end of track 0.5051 0.2949 vs vip,vin 0.5054 0.2946
+  code read one period later: 182  ideal: 182
+=== period 2 (CLK rises at 20.531 ns)
+  xdut.rst     r28 f138
+  xdut.conv    r67 f2134
+  xdut.convd   r174 f2151
+  xdut.trk     f75 r2145
+  xdut.q7      f59 r225
+  xdut.q0      f60 r2126
+  cmpck rise ps: 176 449 720 992 1261 1531 1802 2073
+  valid rise ps: 208 482 755 1025 1294 1566 1840 2108
+  vp-vn at cmpck rise (mV): 365.3 116.1 -8.5 53.7 22.6 7.0 -0.8 3.1  cm(mV): 398 398 398 398 398 398 398 396
+  input diff at sampling (mV) 365.3 ; boosted gate max 1.325 V; vp,vn end of track 0.5824 0.2176 vs vip,vin 0.5826 0.2174
+  code read one period later: 221  ideal: 221
+=== period 3 (CLK rises at 30.297 ns)
+  xdut.rst     r28 f138
+  xdut.conv    r67 f2132
+  xdut.convd   r174 f2149
+  xdut.trk     f75 r2143
+  xdut.q7      f59 r225
+  xdut.q0      f59 r2124
+  cmpck rise ps: 176 448 719 988 1260 1528 1800 2067
+  valid rise ps: 208 479 751 1023 1293 1565 1834 2106
+  vp-vn at cmpck rise (mV): 456.7 207.4 82.8 20.6 -10.6 5.0 -2.9 1.1  cm(mV): 398 398 398 398 398 398 398 396
+  input diff at sampling (mV) 457.0 ; boosted gate max 1.325 V; vp,vn end of track 0.6284 0.1716 vs vip,vin 0.6285 0.1715
+=== period 4 (CLK rises at 40.063 ns)
+  xdut.rst     r28 f138
+  xdut.conv    r67 f2124
+  xdut.convd   r174 f2141
+  xdut.trk     f75 r2135
+  xdut.q7      f59 r225
+  xdut.q0      f59 r2116
+  cmpck rise ps: 176 448 719 988 1258 1535 1799 2064
+  valid rise ps: 208 480 750 1022 1299 1565 1831 2099
+  vp-vn at cmpck rise (mV): 469.7 220.5 95.9 33.5 2.5 -13.1 -5.3 -1.5  cm(mV): 398 398 398 398 398 398 398 396
+  input diff at sampling (mV) 470.3 ; boosted gate max 1.325 V; vp,vn end of track 0.6352 0.1648 vs vip,vin 0.6351 0.1649

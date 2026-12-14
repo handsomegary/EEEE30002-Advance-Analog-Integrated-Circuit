@@ -1,0 +1,19 @@
+\newcommand{\sndrA}{50.14}
+\newcommand{\sndrB}{49.54}
+\newcommand{\sndrC}{49.72}
+\newcommand{\nmos}{1035}
+\newcommand{\rampPts}{8}
+\newcommand{\rampRes}{1/16}
+\newcommand{\tconvTT}{1.46}
+\newcommand{\ttrackTT}{8.3}
+\newcommand{\tpulse}{74}
+\newcommand{\vboost}{1.40}
+\newcommand{\idealmean}{49.7}
+\newcommand{\ideallo}{49.0}
+\newcommand{\idealhi}{50.2}
+\newcommand{\inlsentence}{Over the 5 corners the largest DNL magnitude is 0.13\,LSB and the largest INL magnitude is 0.12\,LSB, against limits of 0.5\,LSB and 1\,LSB; no code is missing and the transfer curve is monotonic. The DNL extremes of about $\pm$0.12\,LSB equal one step of the ramp, so they are the resolution of this measurement and not a measured error of the converter. Because the capacitors are ideal and no mismatch is modelled, these values show only the systematic errors of the circuit (signal-dependent charge injection, parasitic capacitance at the reference switches and incomplete settling) and the measurement resolution. They are not a prediction of the INL and DNL of fabricated parts, which would be set by capacitor matching.}
+\newcommand{\sndrsentence}{The SNDR is 50.14\,dB (ENOB 8.04\,bit) at 6.8\,MHz, 49.54\,dB at 11.6\,MHz and 49.72\,dB at 47.6\,MHz, with SFDR values of 62.4, 61.5 and 61.9\,dB. Over the 7 simulated input frequencies from 2.0 to 50.8\,MHz the SNDR lies between 49.15 and 50.14\,dB. It does not fall 3\,dB below the 6.8-MHz value anywhere up to the Nyquist frequency, so the ERBW is taken as the Nyquist frequency, 51.2\,MHz; input frequencies above Nyquist were not simulated.}
+\newcommand{\cornersentence}{The slowest case is SS with a conversion time of 2.13\,ns, which still leaves 7.6\,ns for tracking. At SS and 0.72\,V the SNDR at 47.6\,MHz is 49.44\,dB and the power is 14\,$\mu$W. At FF and 0.88\,V the SNDR at 47.6\,MHz is 49.80\,dB and the power is 29\,$\mu$W. The reference voltages and the input common-mode level were kept at their nominal values in all cases. A dash means that the case was not simulated.}
+\newcommand{\fomsentence}{At the typical corner the converter draws 22.3\,$\mu$A from the supply and 2.9\,$\mu$A from $V_{REFP}$ (2.9\,$\mu$A returns into $V_{REFN}$), a total of 19\,$\mu$W at 6.8\,MHz. With ENOB $=8.04$\,bit and ERBW $=51.2$\,MHz the figure of merit is $P/(2^{ENOB}\cdot2\cdot ERBW)=0.72$\,fJ per conversion step. This value is optimistic for the reasons given in the conclusion: it contains no noise, no mismatch and no wiring parasitics.}
+\newcommand{\abssentence}{The power is 19\,$\mu$W, and the figure of merit is 0.72\,fJ per conversion step with the ERBW taken as the Nyquist frequency. The DNL and INL stay within 0.13\,LSB and 0.12\,LSB at the five process corners.}
+\newcommand{\concsentence}{In transient simulations it reaches an SNDR of 50.14\,dB at 6.8\,MHz and 49.72\,dB at 47.6\,MHz with 19\,$\mu$W, and completes a conversion in 1.46\,ns at the typical corner and 2.13\,ns at the slowest simulated corner.}

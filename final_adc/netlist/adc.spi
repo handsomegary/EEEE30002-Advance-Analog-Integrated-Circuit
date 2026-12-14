@@ -1,0 +1,278 @@
+* 535101 final project: 8-bit 102.4-MS/s asynchronous SAR ADC, 12 nm FinFET, 0.8 V
+* unit capacitor 0.5 fF, 128 units per side. No independent sources inside.
+
+.subckt inv a y vdd vss
+mp y a vdd vdd pmos_lvt l=16n nfin=2
+mn y a vss vss nmos_lvt l=16n nfin=2
+.ends
+
+.subckt inv2 a y vdd vss
+mp y a vdd vdd pmos_lvt l=16n nfin=4
+mn y a vss vss nmos_lvt l=16n nfin=4
+.ends
+
+.subckt inv4 a y vdd vss
+mp y a vdd vdd pmos_lvt l=16n nfin=8
+mn y a vss vss nmos_lvt l=16n nfin=8
+.ends
+
+.subckt invd a y vdd vss
+mp y a vdd vdd pmos_svt l=120n nfin=2
+mn y a vss vss nmos_svt l=120n nfin=2
+.ends
+
+.subckt nand2 a b y vdd vss
+mp1 y a vdd vdd pmos_lvt l=16n nfin=2
+mp2 y b vdd vdd pmos_lvt l=16n nfin=2
+mn1 y a m vss nmos_lvt l=16n nfin=2
+mn2 m b vss vss nmos_lvt l=16n nfin=2
+.ends
+
+.subckt nor2 a b y vdd vss
+mp1 m a vdd vdd pmos_lvt l=16n nfin=4
+mp2 y b m vdd pmos_lvt l=16n nfin=4
+mn1 y a vss vss nmos_lvt l=16n nfin=2
+mn2 y b vss vss nmos_lvt l=16n nfin=2
+.ends
+
+.subckt tg a b en enb vdd vss
+mn a en b vss nmos_lvt l=16n nfin=2
+mp a enb b vdd pmos_lvt l=16n nfin=2
+.ends
+
+* positive-edge D flip-flop with active-low asynchronous reset
+.subckt dffr d ck rb q vdd vss
+xi1 ck ckb vdd vss inv
+xi2 ckb cki vdd vss inv
+xt1 d m1 ckb cki vdd vss tg
+xn1 m1 rb m2 vdd vss nand2
+xi3 m2 m3 vdd vss inv
+xt2 m3 m1 cki ckb vdd vss tg
+xt3 m2 s1 cki ckb vdd vss tg
+xi4 s1 q vdd vss inv2
+xn2 q rb s2 vdd vss nand2
+xt4 s2 s1 ckb cki vdd vss tg
+.ends
+
+* reference switch: y = refp when a = 0, y = refn when a = 1
+.subckt rsw1 a y refp refn vdd vss
+mp y a refp vdd pmos_lvt l=16n nfin=2
+mn y a refn vss nmos_lvt l=16n nfin=2
+.ends
+
+.subckt rsw2 a y refp refn vdd vss
+mp y a refp vdd pmos_lvt l=16n nfin=4
+mn y a refn vss nmos_lvt l=16n nfin=4
+.ends
+
+.subckt rsw4 a y refp refn vdd vss
+mp y a refp vdd pmos_lvt l=16n nfin=8
+mn y a refn vss nmos_lvt l=16n nfin=8
+.ends
+
+.subckt rsw8 a y refp refn vdd vss
+mp y a refp vdd pmos_lvt l=16n nfin=8 m=2
+mn y a refn vss nmos_lvt l=16n nfin=8 m=2
+.ends
+
+* strongARM comparator. outp = 1 when ip > in; both outputs are 0 while ck = 0
+.subckt comp ip in ck outp outn vdd vss
+mt tail ck vss vss nmos_lvt l=16n nfin=8
+m1 d1 ip tail vss nmos_ulvt l=16n nfin=6
+m2 d2 in tail vss nmos_ulvt l=16n nfin=6
+m3 xn xp d1 vss nmos_lvt l=16n nfin=4
+m4 xp xn d2 vss nmos_lvt l=16n nfin=4
+m5 xn xp vdd vdd pmos_lvt l=16n nfin=4
+m6 xp xn vdd vdd pmos_lvt l=16n nfin=4
+mr1 xn ck vdd vdd pmos_lvt l=16n nfin=2
+mr2 xp ck vdd vdd pmos_lvt l=16n nfin=2
+mr3 d1 ck vdd vdd pmos_lvt l=16n nfin=2
+mr4 d2 ck vdd vdd pmos_lvt l=16n nfin=2
+xo1 xn outp vdd vss inv2
+xo2 xp outn vdd vss inv2
+.ends
+
+* bootstrapped sampling switch: on while phi = 1
+.subckt bsw vi vo phi phib vdd vss
+m1 cb phib vss vss nmos_lvt l=16n nfin=4
+m2 ct g vdd ct pmos_lvt l=16n nfin=4
+m3 g e ct ct pmos_lvt l=16n nfin=4
+m4 e phi cb vss nmos_lvt l=16n nfin=2
+m5 e g cb vss nmos_lvt l=16n nfin=2
+m6 e phi vdd vdd pmos_lvt l=16n nfin=2
+m7 g vdd x vss nmos_lvt l=16n nfin=4
+m8 x phib vss vss nmos_lvt l=16n nfin=4
+m9 cb g vi vss nmos_lvt l=16n nfin=4
+msw vi g vo vss nmos_svt l=16n nfin=4 m=2
+cb ct cb 20f
+.ends
+
+.subckt ADC AVDD AVSS VREFP VREFN VCM VIP VIN D[7] D[6] D[5] D[4] D[3] D[2] D[1] D[0] CLK
+* start pulse at the rising edge of CLK
+xc1 CLK c1 AVDD AVSS inv
+xc2 c1 c2 AVDD AVSS inv2
+xcd0 c2 cd0 AVDD AVSS invd
+xcd1 cd0 cd1 AVDD AVSS invd
+xcd2 cd1 cd2 AVDD AVSS invd
+xcd3 cd2 cd3 AVDD AVSS invd
+xcd4 cd3 cd4 AVDD AVSS invd
+xc3 c2 cd4 rstb0 AVDD AVSS nand2
+xc4 rstb0 rst AVDD AVSS inv2
+xc5 rst rbx AVDD AVSS inv2
+xc6 rbx rbd AVDD AVSS inv
+xc7 rbd rb AVDD AVSS inv4
+* conv = 1 from the rising edge of CLK to the end of conversion (SR latch)
+xs1 q0 convb conv AVDD AVSS nor2
+xs2 rst conv convb AVDD AVSS nor2
+xs3 conv trk0 AVDD AVSS inv2
+xs4 trk0 trkb AVDD AVSS inv4
+xs5 trkb trk AVDD AVSS inv4
+xvd0 conv cvd0 AVDD AVSS invd
+xvd1 cvd0 cvd1 AVDD AVSS invd
+xvd2 cvd1 cvd2 AVDD AVSS invd
+xvd3 cvd2 cvd3 AVDD AVSS invd
+xs6 conv cvd3 cvn AVDD AVSS nand2
+xs7 cvn convd0 AVDD AVSS inv2
+xs8 convd0 cvx AVDD AVSS inv2
+xs9 cvx convd AVDD AVSS inv4
+xbp VIP vp trk trkb AVDD AVSS bsw
+xbn VIN vn trk trkb AVDD AVSS bsw
+xcmp vp vn cmpck outp outn AVDD AVSS comp
+xv1 outp outn validb AVDD AVSS nor2
+xv2 validb valid AVDD AVSS inv2
+xld0 valid vd0 AVDD AVSS invd
+xld1 vd0 vd1 AVDD AVSS invd
+xld2 vd1 vd2 AVDD AVSS invd
+xld3 vd2 vd3 AVDD AVSS invd
+xl1 vd3 q0 stop AVDD AVSS nor2
+xl2 stop convd0 ckb0 AVDD AVSS nand2
+xl3 ckb0 cmpck AVDD AVSS inv2
+xq7 AVDD valid rb q7 AVDD AVSS dffr
+xqa7 q7 qx7 AVDD AVSS inv
+xqb7 qx7 qd7 AVDD AVSS inv
+xdp7 outp q7 rb dp7 AVDD AVSS dffr
+xdn7 outn q7 rb dn7 AVDD AVSS dffr
+xo7 dp7 CLK AVDD D[7] AVDD AVSS dffr
+xq6 qd7 valid rb q6 AVDD AVSS dffr
+xqa6 q6 qx6 AVDD AVSS inv
+xqb6 qx6 qd6 AVDD AVSS inv
+xdp6 outp q6 rb dp6 AVDD AVSS dffr
+xdn6 outn q6 rb dn6 AVDD AVSS dffr
+xo6 dp6 CLK AVDD D[6] AVDD AVSS dffr
+xq5 qd6 valid rb q5 AVDD AVSS dffr
+xqa5 q5 qx5 AVDD AVSS inv
+xqb5 qx5 qd5 AVDD AVSS inv
+xdp5 outp q5 rb dp5 AVDD AVSS dffr
+xdn5 outn q5 rb dn5 AVDD AVSS dffr
+xo5 dp5 CLK AVDD D[5] AVDD AVSS dffr
+xq4 qd5 valid rb q4 AVDD AVSS dffr
+xqa4 q4 qx4 AVDD AVSS inv
+xqb4 qx4 qd4 AVDD AVSS inv
+xdp4 outp q4 rb dp4 AVDD AVSS dffr
+xdn4 outn q4 rb dn4 AVDD AVSS dffr
+xo4 dp4 CLK AVDD D[4] AVDD AVSS dffr
+xq3 qd4 valid rb q3 AVDD AVSS dffr
+xqa3 q3 qx3 AVDD AVSS inv
+xqb3 qx3 qd3 AVDD AVSS inv
+xdp3 outp q3 rb dp3 AVDD AVSS dffr
+xdn3 outn q3 rb dn3 AVDD AVSS dffr
+xo3 dp3 CLK AVDD D[3] AVDD AVSS dffr
+xq2 qd3 valid rb q2 AVDD AVSS dffr
+xqa2 q2 qx2 AVDD AVSS inv
+xqb2 qx2 qd2 AVDD AVSS inv
+xdp2 outp q2 rb dp2 AVDD AVSS dffr
+xdn2 outn q2 rb dn2 AVDD AVSS dffr
+xo2 dp2 CLK AVDD D[2] AVDD AVSS dffr
+xq1 qd2 valid rb q1 AVDD AVSS dffr
+xqa1 q1 qx1 AVDD AVSS inv
+xqb1 qx1 qd1 AVDD AVSS inv
+xdp1 outp q1 rb dp1 AVDD AVSS dffr
+xdn1 outn q1 rb dn1 AVDD AVSS dffr
+xo1 dp1 CLK AVDD D[1] AVDD AVSS dffr
+xq0 qd1 valid rb q0 AVDD AVSS dffr
+xdp0 outp q0 rb dp0 AVDD AVSS dffr
+xo0 dp0 CLK AVDD D[0] AVDD AVSS dffr
+* CDAC: weights 64,32,16,8,4,2 split into two halves, weight 1 single, 1 dummy unit
+xg7a dp7 convd spb7 AVDD AVSS nand2
+xg7b dn7 convd snb7 AVDD AVSS nand2
+xg7c spb7 sp7 AVDD AVSS inv2
+xg7d snb7 sn7 AVDD AVSS inv2
+xr7pa sp7 bpa7 VREFP VREFN AVDD AVSS rsw8
+c7pa vp bpa7 16f
+xr7pb snb7 bpb7 VREFP VREFN AVDD AVSS rsw8
+c7pb vp bpb7 16f
+xr7na sn7 bna7 VREFP VREFN AVDD AVSS rsw8
+c7na vn bna7 16f
+xr7nb spb7 bnb7 VREFP VREFN AVDD AVSS rsw8
+c7nb vn bnb7 16f
+xg6a dp6 convd spb6 AVDD AVSS nand2
+xg6b dn6 convd snb6 AVDD AVSS nand2
+xg6c spb6 sp6 AVDD AVSS inv2
+xg6d snb6 sn6 AVDD AVSS inv2
+xr6pa sp6 bpa6 VREFP VREFN AVDD AVSS rsw4
+c6pa vp bpa6 8f
+xr6pb snb6 bpb6 VREFP VREFN AVDD AVSS rsw4
+c6pb vp bpb6 8f
+xr6na sn6 bna6 VREFP VREFN AVDD AVSS rsw4
+c6na vn bna6 8f
+xr6nb spb6 bnb6 VREFP VREFN AVDD AVSS rsw4
+c6nb vn bnb6 8f
+xg5a dp5 convd spb5 AVDD AVSS nand2
+xg5b dn5 convd snb5 AVDD AVSS nand2
+xg5c spb5 sp5 AVDD AVSS inv
+xg5d snb5 sn5 AVDD AVSS inv
+xr5pa sp5 bpa5 VREFP VREFN AVDD AVSS rsw2
+c5pa vp bpa5 4f
+xr5pb snb5 bpb5 VREFP VREFN AVDD AVSS rsw2
+c5pb vp bpb5 4f
+xr5na sn5 bna5 VREFP VREFN AVDD AVSS rsw2
+c5na vn bna5 4f
+xr5nb spb5 bnb5 VREFP VREFN AVDD AVSS rsw2
+c5nb vn bnb5 4f
+xg4a dp4 convd spb4 AVDD AVSS nand2
+xg4b dn4 convd snb4 AVDD AVSS nand2
+xg4c spb4 sp4 AVDD AVSS inv
+xg4d snb4 sn4 AVDD AVSS inv
+xr4pa sp4 bpa4 VREFP VREFN AVDD AVSS rsw1
+c4pa vp bpa4 2f
+xr4pb snb4 bpb4 VREFP VREFN AVDD AVSS rsw1
+c4pb vp bpb4 2f
+xr4na sn4 bna4 VREFP VREFN AVDD AVSS rsw1
+c4na vn bna4 2f
+xr4nb spb4 bnb4 VREFP VREFN AVDD AVSS rsw1
+c4nb vn bnb4 2f
+xg3a dp3 convd spb3 AVDD AVSS nand2
+xg3b dn3 convd snb3 AVDD AVSS nand2
+xg3c spb3 sp3 AVDD AVSS inv
+xg3d snb3 sn3 AVDD AVSS inv
+xr3pa sp3 bpa3 VREFP VREFN AVDD AVSS rsw1
+c3pa vp bpa3 1f
+xr3pb snb3 bpb3 VREFP VREFN AVDD AVSS rsw1
+c3pb vp bpb3 1f
+xr3na sn3 bna3 VREFP VREFN AVDD AVSS rsw1
+c3na vn bna3 1f
+xr3nb spb3 bnb3 VREFP VREFN AVDD AVSS rsw1
+c3nb vn bnb3 1f
+xg2a dp2 convd spb2 AVDD AVSS nand2
+xg2b dn2 convd snb2 AVDD AVSS nand2
+xg2c spb2 sp2 AVDD AVSS inv
+xg2d snb2 sn2 AVDD AVSS inv
+xr2pa sp2 bpa2 VREFP VREFN AVDD AVSS rsw1
+c2pa vp bpa2 0.5f
+xr2pb snb2 bpb2 VREFP VREFN AVDD AVSS rsw1
+c2pb vp bpb2 0.5f
+xr2na sn2 bna2 VREFP VREFN AVDD AVSS rsw1
+c2na vn bna2 0.5f
+xr2nb spb2 bnb2 VREFP VREFN AVDD AVSS rsw1
+c2nb vn bnb2 0.5f
+xg1a dp1 convd spb1 AVDD AVSS nand2
+xg1b dn1 convd snb1 AVDD AVSS nand2
+xg1c spb1 sp1 AVDD AVSS inv
+xg1d snb1 sn1 AVDD AVSS inv
+xr1p sp1 bp1 VREFP VREFN AVDD AVSS rsw1
+c1p vp bp1 0.5f
+xr1n sn1 bn1 VREFP VREFN AVDD AVSS rsw1
+c1n vn bn1 0.5f
+cdp vp VREFN 0.5f
+cdn vn VREFN 0.5f
+.ends

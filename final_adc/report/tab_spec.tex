@@ -1,0 +1,22 @@
+\begin{tabularx}{\columnwidth}{@{}lYY@{}}
+\toprule
+Item & Specification & This design\\
+\midrule
+Supply voltage & 0.8\,V $\pm$10\,\% & 0.72 to 0.88\,V simulated\\
+Input common mode, range & 0.4\,V, 1\,V$_{pp}$ diff. & 0.4\,V, 1\,V$_{pp}$ diff.\\
+Sampling rate & 102.4\,MS/s & 102.4\,MS/s\\
+Clock frequency used & -- & 102.4\,MHz\\
+Resolution & 8\,bit & 8\,bit\\
+SNDR at 6.8\,MHz & $\ge$45\,dB & 50.14\,dB\\
+SNDR at 11.6\,MHz & -- & 49.54\,dB\\
+SNDR at 47.6\,MHz & $\ge$42\,dB & 49.72\,dB\\
+DNL & $\pm$0.5\,LSB & $+$0.13/$-$0.12\,LSB (TT)\\
+INL & $\pm$1\,LSB & $+$0.06/$-$0.12\,LSB (TT)\\
+ENOB at 6.8\,MHz & -- & 8.04\,bit\\
+ERBW & -- & $\ge$51.2\,MHz (Nyquist)\\
+Power & as low as possible & 19\,$\mu$W\\
+FOM & -- & 0.72\,fJ/conv.-step\\
+Noise, mismatch & -- & not modelled\\
+Process, simulator & pseudo FinFET kit, HSPICE & 12-nm FinFET kit, Spectre\\
+\bottomrule
+\end{tabularx}

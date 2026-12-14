@@ -1,0 +1,155 @@
+* 535101 mid-term: 2nd-order fully-differential SC low-pass filter, 12 nm FinFET, 0.8 V
+* H(z) = a1*b*z^-1 / (1 - (2-a3-a2*b) z^-1 + (1-a3) z^-2),  a1=a2=b=0.04356, a3=0.05439
+* Cs = 10 fF, Cint = 229.6 fF, Cdamp = 12.49 fF. No independent sources inside.
+
+.subckt inv a y avdd avss
+mp y a avdd avdd pmos_svt l=16n nfin=2
+mn y a avss avss nmos_svt l=16n nfin=2
+.ends
+
+.subckt inv4 a y avdd avss
+mp y a avdd avdd pmos_svt l=16n nfin=6
+mn y a avss avss nmos_svt l=16n nfin=6
+.ends
+
+* slow inverter used as a delay element
+.subckt invd a y avdd avss
+mp y a avdd avdd pmos_svt l=240n nfin=2
+mn y a avss avss nmos_svt l=240n nfin=2
+.ends
+
+.subckt nand2 a b y avdd avss
+mp1 y a avdd avdd pmos_svt l=16n nfin=2
+mp2 y b avdd avdd pmos_svt l=16n nfin=2
+mn1 y a m avss nmos_svt l=16n nfin=2
+mn2 m b avss avss nmos_svt l=16n nfin=2
+.ends
+
+* two-phase non-overlapping clock generator. p1/p2: early phases, p1d/p2d: delayed phases
+.subckt clkgen clk p1 p1d p1db p2 p2d p2db avdd avss
+xi0 clk clkb avdd avss inv
+xi1 clkb clkd avdd avss inv
+xn1 clkd fb2 x1 avdd avss nand2
+xb1 x1 p1 avdd avss inv4
+xd1a p1 d1a avdd avss invd
+xd1b d1a d1b avdd avss invd
+xb1d d1b p1db avdd avss inv4
+xb1e p1db p1d avdd avss inv4
+xf1a p1d f1a avdd avss invd
+xf1b f1a fb1 avdd avss invd
+xn2 clkb fb1b x2 avdd avss nand2
+xf1c fb1 fb1b avdd avss inv
+xb2 x2 p2 avdd avss inv4
+xd2a p2 d2a avdd avss invd
+xd2b d2a d2b avdd avss invd
+xb2d d2b p2db avdd avss inv4
+xb2e p2db p2d avdd avss inv4
+xf2a p2d f2a avdd avss invd
+xf2b f2a fb2x avdd avss invd
+xf2c fb2x fb2 avdd avss inv
+.ends
+
+* transmission gate
+.subckt tg a b en enb avdd avss
+mn a en b avss nmos_ulvt l=16n nfin=2
+mp a enb b avdd pmos_ulvt l=16n nfin=2
+.ends
+
+* signal-side switch pair of a switched-capacitor branch: l = s during phase A, l = vcm during phase B
+.subckt swl s l vcm pa pab pb pbb avdd avss
+xs s l pa pab avdd avss tg
+xc l vcm pb pbb avdd avss tg
+.ends
+
+* virtual-ground-side switch pair: r = avss during phase A (early clock), r = x during phase B (early clock)
+.subckt swr r x pa pb avss
+mg r pa avss avss nmos_svt l=16n nfin=2
+mx r pb x avss nmos_svt l=16n nfin=2
+.ends
+
+* bias generator: resistor-defined current, shared by both OTAs
+.subckt bias vbp vbcm avdd avss
+mpb vbp vbp avdd avdd pmos_lvt l=240n nfin=2
+rb vbp avss 1700k
+mpb2 vbn vbp avdd avdd pmos_lvt l=240n nfin=2
+mnb vbn vbn avss avss nmos_lvt l=120n nfin=4
+mnb2 vbcm vbn avss avss nmos_lvt l=120n nfin=4
+mpc vbcm vbcm avdd avdd pmos_lvt l=120n nfin=2
+.ends
+
+* two-stage Miller OTA, PMOS input pair (input common mode = AVSS), SC common-mode feedback
+.subckt ota inp inn outp outn vbp vbcm vcm p1d p1db p2d p2db avdd avss
+mt t vbp avdd avdd pmos_lvt l=240n nfin=6
+m1 a inp t avdd pmos_svt l=72n nfin=2
+m2 b inn t avdd pmos_svt l=72n nfin=2
+* first-stage load: diode part (5 fins) + cross-coupled part (4 fins)
+m3 a a avss avss nmos_lvt l=120n nfin=5
+m4 b b avss avss nmos_lvt l=120n nfin=5
+m5 a b avss avss nmos_lvt l=120n nfin=4
+m6 b a avss avss nmos_lvt l=120n nfin=4
+* second stage
+m7 outp a avss avss nmos_lvt l=120n nfin=4 m=12
+m8 outn b avss avss nmos_lvt l=120n nfin=4 m=12
+m9 outp vcmfb avdd avdd pmos_lvt l=120n nfin=4 m=4
+m10 outn vcmfb avdd avdd pmos_lvt l=120n nfin=4 m=4
+* Miller compensation
+cc1 a za 40f
+rz1 za outp 10k
+cc2 b zb 40f
+rz2 zb outn 10k
+* switched-capacitor CMFB
+cf1 outp vcmfb 4f
+cf2 outn vcmfb 4f
+cs1 l1 r1 2f
+cs2 l2 r2 2f
+xl1a l1 vcm p1d p1db avdd avss tg
+xl1b l1 outp p2d p2db avdd avss tg
+xr1a r1 vbcm p1d p1db avdd avss tg
+xr1b r1 vcmfb p2d p2db avdd avss tg
+xl2a l2 vcm p1d p1db avdd avss tg
+xl2b l2 outn p2d p2db avdd avss tg
+xr2a r2 vbcm p1d p1db avdd avss tg
+xr2b r2 vcmfb p2d p2db avdd avss tg
+.ends
+
+.subckt FILTER AVDD AVSS VCM VIP VIN VOP VON CLK
+xck CLK p1 p1d p1db p2 p2d p2db AVDD AVSS clkgen
+xbias vbp vbcm AVDD AVSS bias
+
+* ---- integrator 1: samples on p1, integrates on p2 ----
+xa1 x1p x1n v1p v1n vbp vbcm VCM p1d p1db p2d p2db AVDD AVSS ota
+ci1p x1n v1p 229.6f
+ci1n x1p v1n 229.6f
+* input branch a1 (non-inverting)
+xsl1p VIP l1p VCM p1d p1db p2d p2db AVDD AVSS swl
+c1p l1p r1p 10f
+xsr1p r1p x1n p1 p2 AVSS swr
+xsl1n VIN l1n VCM p1d p1db p2d p2db AVDD AVSS swl
+c1n l1n r1n 10f
+xsr1n r1n x1p p1 p2 AVSS swr
+* loop feedback branch a2 from the filter output (inverting: cross-coupled)
+xsl2p VOP l2p VCM p1d p1db p2d p2db AVDD AVSS swl
+c2p l2p r2p 10f
+xsr2p r2p x1p p1 p2 AVSS swr
+xsl2n VON l2n VCM p1d p1db p2d p2db AVDD AVSS swl
+c2n l2n r2n 10f
+xsr2n r2n x1n p1 p2 AVSS swr
+* damping branch a3 from the integrator-1 output (inverting: cross-coupled)
+xsl3p v1p l3p VCM p1d p1db p2d p2db AVDD AVSS swl
+c3p l3p r3p 12.49f
+xsr3p r3p x1p p1 p2 AVSS swr
+xsl3n v1n l3n VCM p1d p1db p2d p2db AVDD AVSS swl
+c3n l3n r3n 12.49f
+xsr3n r3n x1n p1 p2 AVSS swr
+
+* ---- integrator 2: samples on p2, integrates on p1 ----
+xa2 x2p x2n VOP VON vbp vbcm VCM p1d p1db p2d p2db AVDD AVSS ota
+ci2p x2n VOP 229.6f
+ci2n x2p VON 229.6f
+xsl4p v1p l4p VCM p2d p2db p1d p1db AVDD AVSS swl
+c4p l4p r4p 10f
+xsr4p r4p x2n p2 p1 AVSS swr
+xsl4n v1n l4n VCM p2d p2db p1d p1db AVDD AVSS swl
+c4n l4n r4n 10f
+xsr4n r4n x2p p2 p1 AVSS swr
+.ends

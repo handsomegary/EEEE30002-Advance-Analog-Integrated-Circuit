@@ -1,0 +1,50 @@
+% Two-stage OTA of the SC filter (matches subckt ota in netlist/filter.spi)
+\documentclass[border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\setmainfont{Arial}
+\setsansfont{Arial}
+\usepackage[american]{circuitikz}
+\usepackage{xcolor}
+\usepackage{sansmath}
+\input{sch_macros.tex}
+\begin{document}
+\sansmath
+\begin{circuitikz}
+  \draw[rail] (0.8,7.4) -- (13.2,7.4) node[right] {\sig{AVDD}};
+  \draw[rail] (0.8,0) -- (13.2,0) node[right] {\sig{AVSS}};
+  \draw (7,6.5) node[pmos] (MT) {}; \draw (MT.S) -- (7,7.4); \node[right=1pt] at (MT.east) {\dev{MT}};
+  \draw (MT.G) -- ++(-0.3,0) node[ocirc] {} node[above=2pt] {\sig{VBP}};
+  \draw (MT.D) -- (7,5.55) node[circ] {};
+  \draw (5,4.7) node[pmos] (M1) {}; \draw (9,4.7) node[pmos, xscale=-1] (M2) {};
+  \draw (M1.S) -- (5,5.55) -- (9,5.55) -- (M2.S);
+  \node[right=1pt] at (M1.east) {\dev{M1}}; \node[left=1pt] at (M2.east) {\dev{M2}};
+  \draw (M1.G) -- ++(-0.3,0) node[ocirc] {} node[above=2pt] {\sig{INP}};
+  \draw (M2.G) -- ++(0.3,0) node[ocirc] {} node[above=2pt] {\sig{INN}};
+  \draw (5,1.0) node[nmos] (M3) {}; \draw (6,1.0) node[nmos, xscale=-1] (M5) {};
+  \draw (8,1.0) node[nmos] (M6) {}; \draw (9,1.0) node[nmos, xscale=-1] (M4) {};
+  \foreach \m in {M3,M4,M5,M6} {\draw (\m.S) -- (\m.S |- 0,0);}
+  \node at (4.5,0.4) {\dev{M3}}; \node at (9.5,0.4) {\dev{M4}};
+  \node at (6.5,0.4) {\dev{M5}}; \node at (7.5,0.4) {\dev{M6}};
+  \draw (M1.D) -- (5,3.4) node[circ] {} -- (M3.D); \draw (M2.D) -- (9,3.4) node[circ] {} -- (M4.D);
+  \node[above left] at (5,3.4) {\sig{a}}; \node[above right] at (9,3.4) {\sig{b}};
+  \draw (M3.G) -- (4.0,1.0) node[circ] {} -- (4.0,2.2) -- (5,2.2) node[circ] {};
+  \draw (M4.G) -- (10.0,1.0) node[circ] {} -- (10.0,2.2) -- (9,2.2) node[circ] {};
+  \draw (M5.D) -- (6,2.7) -- (5,2.7) node[circ] {};
+  \draw (M6.D) -- (8,2.7) -- (9,2.7) node[circ] {};
+  \draw (M5.G) -- (6.75,1.0) -- (6.75,1.5) -- (7.25,2.1) -- (7.25,2.7) node[circ] {} -- (8,2.7);
+  \draw (M6.G) -- (7.25,1.0) -- (7.25,1.5) -- (6.75,2.1) -- (6.75,2.7) node[circ] {} -- (6,2.7);
+  \draw (2.5,1.0) node[nmos, xscale=-1] (M7) {}; \draw (11.5,1.0) node[nmos] (M8) {};
+  \draw (2.5,6.5) node[pmos, xscale=-1] (M9) {}; \draw (11.5,6.5) node[pmos] (M10) {};
+  \draw (M7.S) -- (2.5,0); \draw (M8.S) -- (11.5,0); \draw (M9.S) -- (2.5,7.4); \draw (M10.S) -- (11.5,7.4);
+  \node[left=1pt] at (M7.east) {\dev{M7}}; \node[right=1pt] at (M8.east) {\dev{M8}};
+  \node[left=1pt] at (M9.east) {\dev{M9}}; \node[right=1pt] at (M10.east) {\dev{M10}};
+  \draw (M7.D) -- (2.5,3.4) node[circ] {} -- (M9.D); \draw (M8.D) -- (11.5,3.4) node[circ] {} -- (M10.D);
+  \draw (2.5,4.5) node[circ] {} -- (1.5,4.5) node[ocirc] {} node[above=2pt] {\sig{OUTP}};
+  \draw (11.5,4.5) node[circ] {} -- (12.5,4.5) node[ocirc] {} node[above=2pt] {\sig{OUTN}};
+  \draw (M9.G) -- ++(0.3,0) node[ocirc] {} node[right=2pt] {\sig{VCMFB}};
+  \draw (M10.G) -- ++(-0.3,0) node[ocirc] {} node[left=2pt] {\sig{VCMFB}};
+  \draw (M7.G) -- (4.0,1.0); \draw (M8.G) -- (10.0,1.0);
+  \draw (5,3.4) to[C, l_=\dev{C\textsubscript{C}}] (3.7,3.4) to[R, l_=\dev{R\textsubscript{Z}}] (2.5,3.4);
+  \draw (9,3.4) to[C, l=\dev{C\textsubscript{C}}] (10.3,3.4) to[R, l=\dev{R\textsubscript{Z}}] (11.5,3.4);
+\end{circuitikz}
+\end{document}

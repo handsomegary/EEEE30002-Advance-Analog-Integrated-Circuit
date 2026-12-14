@@ -1,0 +1,3 @@
+spectre completes with 0 errors, 13 warnings, and 15 notices.
+sp: error lines: 0
+sp: raw size: 108K	sine_ss_0.72_119_27.raw

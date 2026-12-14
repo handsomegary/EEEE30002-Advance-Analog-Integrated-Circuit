@@ -1,0 +1,18 @@
+// smoke test: Id-Vg of core devices, VDS = 0.4 V
+simulator lang=spectre
+include "%MODEL_DIR%/mos_tt.scs"
+parameters vg=0.4 vd=0.4 lg=16n
+Vg (g 0) vsource dc=vg
+Vd (d 0) vsource dc=vd
+Vs (vdd 0) vsource dc=0.8
+Vgp (gp 0) vsource dc=0.8-vg
+Vdp (dp 0) vsource dc=0.8-vd
+MN (d g 0 0) nmos_svt l=lg nfin=2
+MNL (d g 0 0) nmos_lvt l=lg nfin=2
+MNU (d g 0 0) nmos_ulvt l=lg nfin=2
+MP (dp gp vdd vdd) pmos_svt l=lg nfin=2
+MPL (dp gp vdd vdd) pmos_lvt l=lg nfin=2
+MPU (dp gp vdd vdd) pmos_ulvt l=lg nfin=2
+opt options temp=27 save=selected
+save MN:ids MN:gm MN:gds MN:vth MNL:ids MNL:gm MNL:gds MNL:vth MNU:ids MNU:gm MNU:vth MP:ids MP:gm MP:gds MP:vth MPL:ids MPL:gm MPL:gds MPL:vth MPU:ids MPU:gm MPU:vth
+sw dc param=vg start=0 stop=0.8 step=0.1

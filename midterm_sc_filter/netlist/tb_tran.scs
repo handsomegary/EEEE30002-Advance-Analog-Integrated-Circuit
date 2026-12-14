@@ -1,0 +1,20 @@
+// transient testbench for the SC filter
+simulator lang=spectre
+include "%MODEL_DIR%/mos_tt.scs"
+parameters vdd=0.8 fin=100k amp=0.25 fs=20.48M tstop=40u tsave=0
+simulator lang=spice
+.include "filter.spi"
+xdut avdd 0 vcm vip vin vop von clk FILTER
+simulator lang=spectre
+Vdd (avdd 0) vsource dc=vdd
+Vcm (vcm 0) vsource dc=vdd/2
+Vclk (clk 0) vsource type=pulse val0=0 val1=vdd period=1/fs rise=50p fall=50p width=0.5/fs-50p delay=1n
+Vip (vip vcm) vsource type=sine ampl=amp freq=fin
+Vin (vin vcm) vsource type=sine ampl=amp freq=fin sinephase=180
+// supply-current meter: 5 ms low-pass of 1e6*I(AVDD); meas.py inverts the filter exactly
+Fdd (0 qdd) cccs probe=Vdd gain=1e6
+Cdd (qdd 0) capacitor c=5m
+Rdd (qdd 0) resistor r=1
+opt options temp=27 save=selected reltol=1e-3 vabstol=1e-6 iabstol=1e-12 gmin=1e-15
+save vop von xdut.v1p xdut.v1n vip vin xdut.x1p xdut.x1n xdut.x2p xdut.x2n xdut.xa1.vcmfb xdut.xa2.vcmfb Vdd:p qdd
+tr tran stop=tstop outputstart=tsave errpreset=moderate strobeperiod=1/(20*fs) strobedelay=1n
