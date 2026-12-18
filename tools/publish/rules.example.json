@@ -1,0 +1,18 @@
+{
+  "_comment": "Example only. Copy it outside the repository, fill in the real names, never commit the filled-in file.",
+  "top_dirs": ["common", "midterm_sc_filter", "final_adc", "tools"],
+  "top_files": ["README.md", "WORKFLOW.md"],
+  "text_files_without_ext": ["common/sp"],
+  "skip_file_patterns": ["^STATUS\\.md$", "^common/mos_", "\\.(aux|log|out)$"],
+  "replace": [
+    ["/srv/realuser/project", "%REMOTE_ROOT%"],
+    ["/c/Users/RealName[^\\s\"']*", "%LOCAL_PATH%"],
+    ["10\\.0\\.\\d+\\.\\d+", "<VM_IP>"],
+    ["\\brealuser\\b", "user"],
+    ["\\bxn_fast_cell\\b", "nmos_lvt"],
+    ["\\bxp_fast_cell\\b", "pmos_lvt"],
+    ["(?i)\\bAcmeFab\\b", "foundry"]
+  ],
+  "forbidden": ["acmefab", "xn_fast", "xp_fast", "realuser", "RealName", "10\\.0\\.\\d+"],
+  "commit_identity": "anonymous <anonymous@users.noreply.github.com>"
+}

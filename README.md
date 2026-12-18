@@ -30,3 +30,10 @@ every reported number, the result files and an IEEE-style two-column report.
 * `results/` — JSON / text results of the runs, `summary.json`
 * `figures/` — block diagrams, schematics, plots
 * `report/` — LaTeX source and PDF
+* `scripts/check_spec.py` — compares all result files with the assignment limits and prints PASS or FAIL
+
+## Workflow
+
+[WORKFLOW.md](WORKFLOW.md) describes the whole loop: how inputs are sent to the simulation machine, how runs are
+started and limited, how waveforms are reduced to numbers, how the specification check is made, and how this
+repository is produced from the working folder (`tools/publish/`).
