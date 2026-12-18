@@ -64,6 +64,8 @@ common/vm.sh run 'cd mid && nohup ./run_case.sh tt 0.8 100k 60u 512 >/dev/null 2
 common/vm.sh run 'cd adc && nohup ./run_sine.sh ss 0.72 119 >/dev/null 2>&1 &'
 # converter, ramp test: corner, supply, number of parallel segments
 common/vm.sh run 'cd adc && nohup ./run_ramp.sh tt 0.8 8 >/dev/null 2>&1 &'
+# converter, internal timing: corner, supply (short run of tb_dbg.scs, analysed by dbg.py)
+common/vm.sh run 'cd adc && nohup ./run_dbg.sh ss 0.72 >/dev/null 2>&1 &'
 ```
 
 * `nohup ... &` detaches the job, so the remote shell returns at once and many operating points
@@ -139,6 +141,4 @@ the text and properties of PDF files, and commit messages and identities; any hi
 
 ## 8. Known gaps
 
-* The launcher used for the converter timing runs (`run_dbg.sh`) is not in the repository; its
-  outputs (`final_adc/results/dbg_*.txt`) and the analysis script (`dbg.py`) are.
 * The model wrapper files are not included (section 2).
