@@ -21,6 +21,7 @@ edit netlist / test bench  ->  vm.sh push  ->  run_*.sh on the simulation machin
 |---|---|
 | `common/vm.sh` | `run`, `push`, `pull` against the simulation machine; strips CR line ends on upload |
 | `common/sp` | starts one Spectre job: waits for one of `NSLOT` slots (file locks), hard timeout, refuses to start when the disk is nearly full, prints the last log lines and the error count |
+| `common/gov.sh` | optional governor for a shared machine: while ramp jobs are running it pauses one of this project's solver processes (`SIGSTOP`) when more than 18 solvers are active in total, and resumes them (`SIGCONT`) when there is room; it only touches processes whose working folder is this project's |
 | `common/psf_ascii.py` | reader for Spectre's PSF-ASCII waveform files (`parse_file(path).values[name]`) |
 | `common/char_*.scs` | device characterisation decks used to size the transistors |
 | `*/netlist/*.spi` | the deliverable circuit (SPICE syntax) |
